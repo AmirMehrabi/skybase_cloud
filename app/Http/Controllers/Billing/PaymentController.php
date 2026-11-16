@@ -74,43 +74,49 @@ class PaymentController extends Controller
     {
         $validated = $request->validated();
 
-        $invoice = Invoice::query()->findOrFail($validated['invoice_id']);
+        [$invoice, $payment] = (new Invoice)->getConnection()->transaction(function () use ($validated): array {
+            $invoice = Invoice::query()->whereKey($validated['invoice_id'])->lockForUpdate()->firstOrFail();
 
-        if (filled($validated['customer_id'] ?? null) && (string) $invoice->customer_id !== (string) $validated['customer_id']) {
-            throw ValidationException::withMessages([
-                'invoice_id' => 'The selected invoice does not belong to the selected customer.',
+            if (filled($validated['customer_id'] ?? null) && (string) $invoice->customer_id !== (string) $validated['customer_id']) {
+                throw ValidationException::withMessages([
+                    'invoice_id' => 'The selected invoice does not belong to the selected customer.',
+                ]);
+            }
+
+            if (! $invoice->isOutstanding()) {
+                throw ValidationException::withMessages([
+                    'invoice_id' => 'A payment can only be recorded for an outstanding invoice.',
+                ]);
+            }
+
+            if ((float) $validated['amount'] > (float) $invoice->balance_due) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The payment amount cannot exceed the invoice balance.',
+                ]);
+            }
+
+            $payment = $invoice->payments()->create([
+                'tenant_id' => $invoice->tenant_id,
+                'customer_id' => $invoice->customer_id,
+                'payment_reference' => $this->generatePaymentReference($invoice->tenant_id),
+                'amount' => $validated['amount'],
+                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'status' => 'completed',
+                'paid_at' => $validated['paid_at'] ?? now(),
+                'notes' => $validated['notes'] ?? null,
             ]);
-        }
 
-        if (! in_array($invoice->status, ['issued', 'partially_paid', 'overdue'], true) || (float) $invoice->balance_due <= 0) {
-            throw ValidationException::withMessages([
-                'invoice_id' => 'A payment can only be recorded for an outstanding invoice.',
-            ]);
-        }
+            $invoice->increment('paid_amount', $payment->amount);
+            $invoice = $invoice->fresh(['customer']);
+            $invoice->recalculateTotals();
 
-        if ((float) $validated['amount'] > (float) $invoice->balance_due) {
-            throw ValidationException::withMessages([
-                'amount' => 'The payment amount cannot exceed the invoice balance.',
-            ]);
-        }
+            return [$invoice, $payment];
+        });
 
-        $payment = $invoice->payments()->create([
-            'tenant_id' => $invoice->tenant_id,
-            'customer_id' => $invoice->customer_id,
-            'payment_reference' => $this->generatePaymentReference($invoice->tenant_id),
-            'amount' => $validated['amount'],
-            'payment_method' => $validated['payment_method'] ?? 'cash',
-            'status' => 'completed',
-            'paid_at' => $validated['paid_at'] ?? now(),
-            'notes' => $validated['notes'] ?? null,
-        ]);
-
-        $invoice->increment('paid_amount', $payment->amount);
-        $invoice = $invoice->fresh(['customer']);
-        $invoice->recalculateTotals();
         if ($invoice->subscription) {
             $billing->reconcileSubscriptionAfterPayment($invoice->subscription);
         }
+
         $payment = $payment->fresh(['customer', 'invoice']);
 
         if ($payment->customer) {
