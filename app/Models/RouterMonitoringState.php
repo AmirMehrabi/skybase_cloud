@@ -25,6 +25,7 @@ class RouterMonitoringState extends Model
         'active_sessions_count',
         'sampled_at',
         'error',
+        'checks',
     ];
 
     protected function casts(): array
@@ -36,6 +37,7 @@ class RouterMonitoringState extends Model
             'memory_usage' => 'integer',
             'active_sessions_count' => 'integer',
             'sampled_at' => 'datetime',
+            'checks' => 'array',
         ];
     }
 

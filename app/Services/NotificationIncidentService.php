@@ -15,16 +15,16 @@ class NotificationIncidentService
         return array_merge(['enabled' => false, 'failure_threshold' => 3, 'recovery_threshold' => 2, 'escalation_minutes' => [30, 120], 'quiet_start' => null, 'quiet_end' => null, 'maintenance_until' => null], Setting::get('notifications.incident_policy', [], $tenantId) ?? []);
     }
 
-    public function observe(Router $router, bool $online): void
+    public function observe(Router $router, bool $online, string $kind = 'reachability', ?string $reason = null): void
     {
         $policy = $this->policy($router->tenant_id);
-        if (! $policy['enabled'] || ($policy['maintenance_until'] && now()->lt($policy['maintenance_until']))) {
+        if ($policy['maintenance_until'] && now()->lt($policy['maintenance_until'])) {
             return;
         }
-        Cache::lock('incident:'.$router->tenant_id.':'.$router->id, 30)->get(function () use ($router, $online, $policy): void {
-            NotificationIncident::resolveConnection()->transaction(function () use ($router, $online, $policy): void {
+        Cache::lock('incident:'.$router->tenant_id.':'.$router->id.':'.$kind, 30)->get(function () use ($router, $online, $policy, $kind, $reason): void {
+            NotificationIncident::resolveConnection()->transaction(function () use ($router, $online, $policy, $kind, $reason): void {
                 $incident = NotificationIncident::query()->where('tenant_id', $router->tenant_id)->where('router_id', $router->id)
-                    ->whereIn('status', ['observing', 'open'])->lockForUpdate()->first();
+                    ->where('kind', $kind)->whereIn('status', ['observing', 'open'])->lockForUpdate()->first();
                 if ($incident?->observed_at && $incident->observed_at->gte(now()->subSeconds(30))) {
                     return;
                 }
@@ -32,8 +32,12 @@ class NotificationIncidentService
                     if ($online) {
                         return;
                     }
-                    $incident = NotificationIncident::query()->create(['tenant_id' => $router->tenant_id, 'router_id' => $router->id]);
+                    $incident = NotificationIncident::query()->create(['tenant_id' => $router->tenant_id, 'router_id' => $router->id, 'kind' => $kind]);
                 }
+                if (! $online && $reason !== null) {
+                    $incident->reason = $reason;
+                }
+
                 $incident->fill(['observed_at' => now(), 'failures' => $online ? 0 : $incident->failures + 1, 'successes' => $online ? $incident->successes + 1 : 0]);
                 if ($incident->status === 'observing' && $incident->failures >= $policy['failure_threshold']) {
                     $incident->fill(['status' => 'open', 'opened_at' => now()]);
@@ -64,7 +68,7 @@ class NotificationIncidentService
                 return;
             }
             NotificationIncident::resolveConnection()->transaction(function () use ($incident): void {
-                $claimed = NotificationIncident::query()->whereKey($incident->id)->where('stage', $incident->stage)->where('status', 'open')->whereNull('acknowledged_at')->update(['stage' => $incident->stage + 1]);
+                $claimed = NotificationIncident::query()->where('tenant_id', $incident->tenant_id)->whereKey($incident->id)->where('stage', $incident->stage)->where('status', 'open')->whereNull('acknowledged_at')->update(['stage' => $incident->stage + 1]);
                 if ($claimed) {
                     $this->dispatch($incident->fresh(), false);
                 }
@@ -76,8 +80,28 @@ class NotificationIncidentService
     {
         $policy = $this->policy($incident->tenant_id);
         $eventKey = $recovery ? 'network.router_recovered' : 'network.router_degraded';
-        $data = ['router_name' => $incident->router?->name ?? 'Router', 'incident_id' => $incident->id, 'stage' => $incident->stage, 'timestamp' => now()->toIso8601String(),
-            'title' => $recovery ? 'Router recovered' : 'Router offline', 'body' => $recovery ? 'Connectivity has recovered.' : 'Connectivity failures have been confirmed.'];
+        $router = $incident->router;
+        $label = NotificationIncident::CHECK_LABELS[$incident->kind] ?? 'Router reachability';
+        $title = $recovery ? "{$label} recovered" : ($incident->reason ?: 'Router unreachable');
+        $body = ($router?->name ?? 'Router').'. '.($recovery
+            ? "{$label} checks have recovered."
+            : ($incident->reason ?: 'Connectivity failures have been confirmed.'));
+        $data = ['router_name' => $router?->name ?? 'Router', 'incident_id' => $incident->id, 'stage' => $incident->stage, 'timestamp' => now()->toIso8601String(),
+            'title' => $title, 'body' => $body];
+
+        if ($router && ($recovery || $incident->stage === 0)) {
+            app(TenantNotificationService::class)->notifyAdmins((string) $incident->tenant_id, $eventKey, [
+                'title' => $title,
+                'body' => $body,
+                'action_url' => route('network.status', ['router' => $router->id]).'#incident-'.$incident->id,
+                'event_identity' => "router-incident:{$incident->id}:{$eventKey}",
+            ], $router, includeAutomation: false);
+        }
+
+        if (! $policy['enabled']) {
+            return;
+        }
+
         $availableAt = now();
         if ($policy['quiet_start'] && $policy['quiet_end']) {
             $local = now()->timezone(tenant()?->timezone ?? 'UTC');

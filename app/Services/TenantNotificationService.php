@@ -22,7 +22,7 @@ class TenantNotificationService
      * @param  iterable<int, Model>  $recipients
      * @param  array<string, mixed>  $payload
      */
-    public function notify(iterable $recipients, string $eventKey, array $payload, ?Model $related = null): void
+    public function notify(iterable $recipients, string $eventKey, array $payload, ?Model $related = null, bool $includeAutomation = true): void
     {
         $event = NotificationEventRegistry::event($eventKey);
         $tenantId = $this->tenantIdFrom($related, $recipients);
@@ -36,7 +36,9 @@ class TenantNotificationService
                 continue;
             }
 
-            app(NotificationAutomationService::class)->send($recipient, $eventKey, $payload, $related);
+            if ($includeAutomation) {
+                app(NotificationAutomationService::class)->send($recipient, $eventKey, $payload, $related);
+            }
 
             if (! $this->preferences->shouldDeliverInApp($recipient, $eventKey, (bool) $event['critical'])) {
                 continue;
@@ -69,7 +71,7 @@ class TenantNotificationService
     /**
      * @param  array<string, mixed>  $payload
      */
-    public function notifyAdmins(string $tenantId, string $eventKey, array $payload, ?Model $related = null): void
+    public function notifyAdmins(string $tenantId, string $eventKey, array $payload, ?Model $related = null, bool $includeAutomation = true): void
     {
         $roles = NotificationEventRegistry::event($eventKey)['roles'];
 
@@ -79,7 +81,7 @@ class TenantNotificationService
             ->when($roles !== [], fn ($query) => $query->whereIn('role', $roles))
             ->get();
 
-        $this->notify($recipients, $eventKey, $payload, $related);
+        $this->notify($recipients, $eventKey, $payload, $related, $includeAutomation);
     }
 
     /**

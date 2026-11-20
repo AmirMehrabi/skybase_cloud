@@ -19,6 +19,23 @@ class RouterOsCoaClient
         ?string $framedIpAddress = null,
         ?int $timeoutSeconds = null,
     ): int {
+        return $this->sendDisconnect($router, $username, $acctSessionId, $nasIpAddress, $framedIpAddress, $timeoutSeconds, probe: false);
+    }
+
+    public function probe(Router $router): void
+    {
+        $this->sendDisconnect($router, 'skybase-coa-probe-'.bin2hex(random_bytes(16)), null, null, null, 2, probe: true);
+    }
+
+    private function sendDisconnect(
+        Router $router,
+        string $username,
+        ?string $acctSessionId,
+        ?string $nasIpAddress,
+        ?string $framedIpAddress,
+        ?int $timeoutSeconds,
+        bool $probe,
+    ): int {
         $secret = trim((string) $router->coa_secret);
 
         if ($secret === '') {
@@ -74,7 +91,7 @@ class RouterOsCoaClient
                 throw new RuntimeException('RouterOS CoA endpoint returned no response.');
             }
 
-            return $this->validateResponse($response, ord($packet[1]), $requestAuthenticator, $secret);
+            return $this->validateResponse($response, ord($packet[1]), $requestAuthenticator, $secret, $probe);
         } finally {
             fclose($connection);
         }
@@ -146,7 +163,7 @@ class RouterOsCoaClient
         return $this->encodeAttribute($type, $packed);
     }
 
-    private function validateResponse(string $response, int $requestIdentifier, string $requestAuthenticator, string $secret): int
+    private function validateResponse(string $response, int $requestIdentifier, string $requestAuthenticator, string $secret, bool $probe): int
     {
         if (strlen($response) < 20) {
             throw new RuntimeException('RouterOS CoA response was incomplete.');
@@ -202,10 +219,18 @@ class RouterOsCoaClient
         }
 
         if ($code === 41) {
+            if ($probe) {
+                throw new RuntimeException('CoA unexpectedly acknowledged a test username.');
+            }
+
             return 1;
         }
 
         if ($code === 42) {
+            if ($probe) {
+                return 0;
+            }
+
             $message = $this->replyMessage($attributes) ?? 'RouterOS rejected the CoA disconnect request.';
 
             throw new RuntimeException($errorCause === null ? $message : $message.' Error-Cause '.$errorCause.'.');

@@ -11,6 +11,12 @@ class NotificationIncident extends Model
 {
     use BelongsToTenant, HasFactory;
 
+    public const CHECK_LABELS = [
+        'reachability' => 'Router reachability',
+        'api' => 'Management API',
+        'coa' => 'CoA',
+    ];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
