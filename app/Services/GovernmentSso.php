@@ -112,7 +112,9 @@ class GovernmentSso
         }
 
         $profile = $client->withToken($accessToken)->get(self::ORIGIN.$settings['userinfo_path']);
-        $nationalId = $profile->successful() ? $profile->json('nationalId') : null;
+        $nationalId = $profile->successful() && $profile->json('isSuccess') !== false
+            ? ($profile->json('data.nationalId') ?? $profile->json('nationalId'))
+            : null;
 
         return is_string($nationalId) ? $nationalId : null;
     }

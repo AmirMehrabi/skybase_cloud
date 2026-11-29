@@ -37,7 +37,7 @@ class GovernmentSsoTest extends TestCase
         Http::preventStrayRequests();
         Http::fake([
             GovernmentSso::ORIGIN.'/oauth2/token' => Http::response(['access_token' => 'provider-token']),
-            GovernmentSso::ORIGIN.'/api/v1/User/userinfo' => Http::response(['nationalId' => '۰۱۲۳۴۵۶۷۸۹']),
+            GovernmentSso::ORIGIN.'/api/v1/User/userinfo' => Http::response(['data' => ['nationalId' => '۰۱۲۳۴۵۶۷۸۹'], 'isSuccess' => true]),
         ]);
 
         $this->withoutVite()->get(route($guard === 'web' ? 'auth.login' : 'customer.login', ['sso_tenant' => $tenant->slug]))
