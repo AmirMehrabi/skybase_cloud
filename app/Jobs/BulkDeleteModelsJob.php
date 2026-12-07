@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\BulkDeletionRun;
 use App\Services\BulkDeletionService;
+use App\Services\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
@@ -25,7 +26,7 @@ class BulkDeleteModelsJob implements ShouldQueue
             $run->markProcessing();
 
             $summary = [];
-            $summary = $service->process($run);
+            $summary = app(TenantContext::class)->run($run->tenant_id, fn (): array => $service->process($run));
             $run->markCompleted(
                 $summary,
                 $summary['processed_count'] ?? 0,

@@ -18,6 +18,7 @@ document.addEventListener('alpine:init', () => {
 
         // Loading state
         loading: false,
+        resultsRequest: 0,
         bulkDeleting: false,
         selectedIds: [],
         excludedIds: [],
@@ -53,6 +54,8 @@ document.addEventListener('alpine:init', () => {
 
         // API calls
         async fetchCustomers() {
+            clearTimeout(this.debounceTimer);
+            const request = ++this.resultsRequest;
             this.loading = true;
             try {
                 const params = new URLSearchParams({
@@ -67,15 +70,27 @@ document.addEventListener('alpine:init', () => {
                 });
 
                 const response = await fetch(`/customers/data?${params}`);
+                if (!response.ok) {
+                    throw new Error(`Customer search returned ${response.status}`);
+                }
                 const data = await response.json();
+                if (request !== this.resultsRequest) {
+                    return;
+                }
 
                 this.customers = data.customers;
                 this.pagination = data.pagination;
                 this.currentPage = data.pagination.current_page;
             } catch (error) {
                 console.error('Error fetching customers:', error);
+                if (request === this.resultsRequest) {
+                    this.customers = [];
+                    this.pagination = { ...this.pagination, last_page: 1, total: 0, from: 0, to: 0 };
+                }
             } finally {
-                this.loading = false;
+                if (request === this.resultsRequest) {
+                    this.loading = false;
+                }
             }
         },
 
@@ -101,8 +116,10 @@ document.addEventListener('alpine:init', () => {
         debounceTimer: null,
         debounceFetch() {
             clearTimeout(this.debounceTimer);
+            this.resultsRequest++;
+            this.loading = true;
+            this.currentPage = 1;
             this.debounceTimer = setTimeout(() => {
-                this.currentPage = 1;
                 this.fetchCustomers();
             }, 300);
         },
@@ -199,6 +216,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         selectAllMatching() {
+            if (this.loading) {
+                return;
+            }
             this.selectionMode = 'all';
             this.selectedIds = [];
             this.excludedIds = [];
@@ -290,7 +310,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         async bulkDeleteSelected() {
-            if (!this.hasSelectedCustomers) {
+            if (this.loading || !this.hasSelectedCustomers) {
                 return;
             }
 

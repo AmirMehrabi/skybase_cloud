@@ -54,6 +54,10 @@ class BulkDeletionService
             ->where('tenant_id', $run->tenant_id);
 
         if ($run->selection_mode === BulkDeletionRun::SELECTION_ALL) {
+            if ($filters['customer_search'] ?? false) {
+                $query->withoutTrashed();
+            }
+
             $query->filter($filters);
 
             if ($excludedIds->isNotEmpty()) {
