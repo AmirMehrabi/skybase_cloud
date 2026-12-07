@@ -14,6 +14,7 @@ use App\Services\SafeRouterUsername;
 use App\Services\SubscriptionIpRouteSyncService;
 use App\Services\UserGroupAssignmentService;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -336,14 +337,25 @@ class Subscription extends Model implements LdapImportable
 
     public function scopeFilter($query, array $filters)
     {
+        $advanced = $filters['customer_search'] ?? false;
+        $search = $filters['search'] ?? null;
+        if ($advanced) {
+            $search = is_string($search) ? trim($search) : '';
+        }
+
         $query
-            ->when($filters['search'] ?? null, function ($query, $search) {
-                $query->where(function ($query) use ($search) {
+            ->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $search) {
+                $query->where(function ($query) use ($advanced, $search) {
                     $query->where('subscription_code', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%")
                         ->orWhere('pppoe_username', 'like', "%{$search}%")
-                        ->orWhereHas('customer', function ($q) use ($search) {
-                            $q->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%");
+                        ->orWhereHas('customer', function (Builder $customer) use ($advanced, $search): void {
+                            if ($advanced) {
+                                $customer->matchingContact($search);
+                            } else {
+                                $customer->where('name', 'like', "%{$search}%")
+                                    ->orWhere('email', 'like', "%{$search}%");
+                            }
                         });
                 });
             })

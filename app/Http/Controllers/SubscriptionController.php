@@ -121,6 +121,7 @@ class SubscriptionController extends Controller
     public function data(Request $request): JsonResponse
     {
         $filters = $request->only(['search', 'status', 'plan', 'customer']);
+        $filters['customer_search'] = true;
 
         $subscriptions = Subscription::filter($filters)
             ->with(['customer', 'plan', 'router', 'activatedBy', 'suspendedBy'])
@@ -728,6 +729,7 @@ class SubscriptionController extends Controller
             $request->only(['search', 'status', 'plan', 'customer']),
             fn (mixed $value): bool => filled($value),
         );
+        $filters['customer_search'] = true;
 
         $run = BulkDeletionRun::query()->create([
             'tenant_id' => $tenantId,
