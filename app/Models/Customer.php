@@ -8,6 +8,7 @@ use App\Models\Concerns\LogsTenantActivity;
 use App\Models\Scopes\TenantScope;
 use App\Services\RadiusProvisioningService;
 use App\Services\SubscriptionDeletionService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -160,12 +161,23 @@ class Customer extends Authenticatable implements LdapImportable
 
     public function scopeFilter($query, array $filters)
     {
-        $query->when($filters['search'] ?? null, function ($query, $search) {
-            $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('mobile', 'like', "%{$search}%")
+        $advanced = $filters['customer_search'] ?? false;
+        $search = $filters['search'] ?? null;
+        if ($advanced) {
+            $search = is_string($search) ? trim($search) : '';
+        }
+
+        $query->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $search) {
+            $query->where(function ($query) use ($advanced, $search) {
+                if ($advanced) {
+                    $query->where(fn (Builder $customer): Builder => $customer->matchingContact($search));
+                } else {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('mobile', 'like', "%{$search}%");
+                }
+
+                $query->orWhere('phone', 'like', "%{$search}%")
                     ->orWhere('customer_code', 'like', "%{$search}%")
                     ->orWhereHas('subscriptions', function ($query) use ($search): void {
                         $query->where('pppoe_username', 'like', "%{$search}%");
@@ -177,6 +189,49 @@ class Customer extends Authenticatable implements LdapImportable
             $query->whereHas('organizations', fn ($query) => $query->whereKey($organization));
         });
     }
+
+    public function scopeMatchingContact(Builder $query, string $search): Builder
+    {
+        $search = trim($search);
+        $nameFragments = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
+
+        return $query->where(function (Builder $contact) use ($search, $nameFragments): void {
+            $contact->whereLike('email', "%{$search}%")
+                ->orWhere(function (Builder $name) use ($nameFragments): void {
+                    foreach ($nameFragments as $fragment) {
+                        $name->where(function (Builder $fields) use ($fragment): void {
+                            foreach (['name', 'first_name', 'last_name', 'company_name'] as $column) {
+                                $fields->orWhereLike($column, "%{$fragment}%");
+                            }
+                        });
+                    }
+                });
+
+            if (preg_match('/\A[0-9۰-۹٠-٩+().\s-]+\z/u', $search) === 1) {
+                $digits = str_replace(array_keys(self::MOBILE_SEARCH_REPLACEMENTS), array_values(self::MOBILE_SEARCH_REPLACEMENTS), $search);
+                $digits = preg_replace('/\A(?:0098|98|0)(?=9)/', '', $digits);
+
+                if (filled($digits)) {
+                    $mobile = $contact->getQuery()->getGrammar()->wrap($contact->qualifyColumn('mobile'));
+                    $bindings = [];
+                    foreach (self::MOBILE_SEARCH_REPLACEMENTS as $character => $replacement) {
+                        $mobile = "replace({$mobile}, ?, ?)";
+                        array_push($bindings, $character, $replacement);
+                    }
+
+                    $contact->orWhereRaw("{$mobile} like ?", [...$bindings, "%{$digits}%"]);
+                }
+            }
+        });
+    }
+
+    private const array MOBILE_SEARCH_REPLACEMENTS = [
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '+' => '', ' ' => '', '-' => '', '(' => '', ')' => '', '.' => '',
+    ];
 
     public function scopeActive($query)
     {

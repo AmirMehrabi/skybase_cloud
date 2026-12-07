@@ -2,19 +2,126 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\BulkDeleteModelsJob;
+use App\Models\BulkDeletionRun;
 use App\Models\Customer;
+use App\Models\ImportExportRun;
 use App\Models\Plan;
 use App\Models\Router;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SubscriptionIndexDataTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_customer_contact_search_is_shared_by_the_indexes_export_and_bulk_deletion(): void
+    {
+        Storage::fake('local');
+        $tenant = $this->createTenant('search-net');
+        $otherTenant = $this->createTenant('other-search-net');
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'role' => 'owner', 'status' => 'active']);
+        $customer = Customer::factory()->individual()->active()->create([
+            'tenant_id' => $tenant->id,
+            'customer_code' => 'CUS-SEARCH-PRIMARY',
+            'first_name' => 'Ali',
+            'last_name' => 'Rezaei',
+            'name' => 'Legacy Index Name',
+            'email' => 'Ali.Contact@example.test',
+            'mobile' => '+۹۸ (۹۱۲) ۳۴۵-۶۷۸۹',
+        ]);
+        $subscription = Subscription::create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'plan_id' => Plan::factory()->create(['tenant_id' => $tenant->id])->id,
+            'subscription_code' => 'SUB-SEARCH-PRIMARY',
+            'connection_type' => 'pppoe',
+            'pppoe_username' => 'primary.contact',
+            'pppoe_password' => 'test-password',
+            'base_price' => 50,
+            'total_price' => 50,
+            'billing_cycle' => 'monthly',
+            'status' => 'active',
+        ]);
+        $otherCustomer = Customer::factory()->individual()->active()->create([
+            'tenant_id' => $otherTenant->id,
+            'customer_code' => 'CUS-SEARCH-OTHER',
+            'first_name' => 'Ali',
+            'last_name' => 'Rezaei',
+            'name' => 'Other Tenant',
+            'email' => 'Ali.Contact@other.test',
+            'mobile' => '09123456789',
+        ]);
+        Subscription::create([
+            'tenant_id' => $otherTenant->id,
+            'customer_id' => $otherCustomer->id,
+            'plan_id' => Plan::factory()->create(['tenant_id' => $otherTenant->id])->id,
+            'subscription_code' => 'SUB-SEARCH-OTHER',
+            'connection_type' => 'pppoe',
+            'pppoe_username' => 'other.contact',
+            'pppoe_password' => 'test-password',
+            'base_price' => 50,
+            'total_price' => 50,
+            'billing_cycle' => 'monthly',
+            'status' => 'active',
+        ]);
+        $this->actingAs($admin);
+
+        foreach (['ALI   rez', 'Reza', 'ALI.CONTACT@', '09123456789', '+98 912 345 6789', '۰۹۱۲', '3456789'] as $term) {
+            $filters = ['search' => $term, 'status' => 'active', 'per_page' => 1];
+            $this->getJson(route('customers.data', $filters))->assertOk()
+                ->assertJsonPath('pagination.total', 1)->assertJsonPath('customers.0.id', $customer->id);
+            $this->getJson(route('subscriptions.data', $filters))->assertOk()
+                ->assertJsonPath('pagination.total', 1)->assertJsonPath('subscriptions.0.id', $subscription->id);
+        }
+
+        $this->getJson(route('customers.data', ['search' => 'CUS-SEARCH-PRIMARY']))->assertOk()
+            ->assertJsonPath('customers.0.id', $customer->id);
+        $this->getJson(route('subscriptions.data', ['search' => 'SUB-SEARCH-PRIMARY']))->assertOk()
+            ->assertJsonPath('subscriptions.0.id', $subscription->id);
+        $this->getJson(route('subscriptions.data', ['search' => '09123456789', 'status' => 'pending']))
+            ->assertOk()->assertJsonPath('pagination.total', 0);
+
+        $business = Customer::factory()->business()->active()->create([
+            'tenant_id' => $tenant->id,
+            'company_name' => 'Northern Fiber Cooperative',
+            'name' => 'Legacy Business Name',
+        ]);
+        $this->getJson(route('customers.data', ['search' => 'North Coop']))->assertOk()
+            ->assertJsonPath('customers.0.id', $business->id);
+
+        $search = ['search' => '۰۹۱۲۳۴۵۶۷۸۹'];
+        $this->post(route('subscriptions.export'), $search)->assertRedirect(route('subscriptions.index'));
+        $export = ImportExportRun::query()->where('tenant_id', $tenant->id)->latest('id')->firstOrFail();
+        $this->assertSame(1, $export->total_rows);
+        Storage::disk($export->disk)->assertExists($export->file_path);
+
+        $legacyRun = BulkDeletionRun::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $admin->id,
+            'module' => BulkDeletionRun::MODULE_SUBSCRIPTIONS,
+            'action' => BulkDeletionRun::ACTION_DELETE,
+            'selection_mode' => BulkDeletionRun::SELECTION_ALL,
+            'filters' => $search,
+            'status' => BulkDeletionRun::STATUS_QUEUED,
+        ]);
+        BulkDeleteModelsJob::dispatchSync($legacyRun->id);
+        $this->assertSame(0, $legacyRun->refresh()->deleted_count);
+        $this->assertNotSoftDeleted($subscription);
+
+        $this->postJson(route('subscriptions.bulk-destroy'), $search + ['selection_mode' => 'all'])
+            ->assertSuccessful();
+        $this->assertSoftDeleted($subscription);
+        $this->postJson(route('customers.bulk-destroy'), $search + ['selection_mode' => 'all'])
+            ->assertSuccessful();
+        $this->assertSoftDeleted($customer);
+        $this->assertNotSoftDeleted($otherCustomer);
+    }
 
     public function test_subscriptions_index_data_excludes_passwords_and_includes_connection_status(): void
     {

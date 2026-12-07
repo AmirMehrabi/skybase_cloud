@@ -176,7 +176,7 @@ class ImportExportController extends Controller
     {
         return match ($module) {
             ImportExportSchema::MODULE_PLANS => array_filter($request->only(['search', 'status', 'type', 'category', 'billing_cycle']), filled(...)),
-            ImportExportSchema::MODULE_SUBSCRIPTIONS => array_filter($request->only(['search', 'status', 'plan', 'customer']), filled(...)),
+            ImportExportSchema::MODULE_SUBSCRIPTIONS => ['customer_search' => true] + array_filter($request->only(['search', 'status', 'plan', 'customer']), filled(...)),
             default => [],
         };
     }
