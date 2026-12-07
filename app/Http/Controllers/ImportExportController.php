@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ImportExport\StoreImportRequest;
 use App\Jobs\ImportExport\ProcessExportJob;
 use App\Jobs\ImportExport\ProcessImportJob;
+use App\Models\Customer;
 use App\Models\ImportExportRun;
 use App\Support\ImportExport\ImportExportSchema;
 use Illuminate\Http\JsonResponse;
@@ -176,7 +177,7 @@ class ImportExportController extends Controller
     {
         return match ($module) {
             ImportExportSchema::MODULE_PLANS => array_filter($request->only(['search', 'status', 'type', 'category', 'billing_cycle']), filled(...)),
-            ImportExportSchema::MODULE_SUBSCRIPTIONS => ['customer_search' => true] + array_filter($request->only(['search', 'status', 'plan', 'customer']), filled(...)),
+            ImportExportSchema::MODULE_SUBSCRIPTIONS => ['customer_search' => Customer::INDEX_SEARCH_VERSION] + array_filter($request->only(['search', 'status', 'plan', 'customer']), filled(...)),
             default => [],
         };
     }

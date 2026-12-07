@@ -129,7 +129,7 @@
             <div class="flex flex-col sm:flex-row gap-4">
                 <div class="relative flex-1">
                     <x-ui.input.text type="search" id="subscription-search" x-ref="searchInput" x-model="filters.search" aria-label="Search subscriptions"
-                        placeholder="Customer name, email, mobile, subscription code, or PPPoE" class="pr-16 [&::-webkit-search-cancel-button]:hidden" />
+                        placeholder="Customer name, email, phone, IP, code, or PPPoE" class="pr-16 [&::-webkit-search-cancel-button]:hidden" />
                     <button type="button" x-cloak x-show="filters.search" @click="filters.search = ''; $refs.searchInput.focus()"
                         aria-label="Clear subscription search" class="absolute inset-y-0 right-3 text-sm font-medium text-blue-600 hover:text-blue-700">Clear</button>
                 </div>

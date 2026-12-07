@@ -33,6 +33,7 @@ class SubscriptionIndexDataTest extends TestCase
             'last_name' => 'Rezaei',
             'name' => 'Legacy Index Name',
             'email' => 'Ali.Contact@example.test',
+            'phone' => '072 971 1208',
             'mobile' => '+۹۸ (۹۱۲) ۳۴۵-۶۷۸۹',
         ]);
         $subscription = Subscription::factory()->create([
@@ -40,6 +41,7 @@ class SubscriptionIndexDataTest extends TestCase
             'customer_id' => $customer->id,
             'plan_id' => Plan::factory()->create(['tenant_id' => $tenant->id])->id,
             'subscription_code' => 'SUB-SEARCH-PRIMARY',
+            'ip_address' => '192.0.2.15',
         ]);
         $otherCustomer = Customer::factory()->individual()->active()->create([
             'tenant_id' => $otherTenant->id,
@@ -48,16 +50,18 @@ class SubscriptionIndexDataTest extends TestCase
             'last_name' => 'Rezaei',
             'name' => 'Other Tenant',
             'email' => 'Ali.Contact@other.test',
+            'phone' => '0729711208',
             'mobile' => '09123456789',
         ]);
         Subscription::factory()->create([
             'tenant_id' => $otherTenant->id,
             'customer_id' => $otherCustomer->id,
             'plan_id' => Plan::factory()->create(['tenant_id' => $otherTenant->id])->id,
+            'ip_address' => '192.0.2.15',
         ]);
         $this->actingAs($admin);
 
-        foreach (['ALI   rez', 'Reza', 'ALI.CONTACT@', '09123456789', '+98 912 345 6789', '۰۹۱۲', '3456789'] as $term) {
+        foreach (['ALI   rez', 'Reza', 'ALI.CONTACT@', '09123456789', '+98 912 345 6789', '۰۹۱۲', '3456789', '0729711208', '9711208', '192.0.2.15'] as $term) {
             $filters = ['search' => $term, 'status' => 'active', 'per_page' => 1];
             $this->getJson(route('customers.data', $filters))->assertOk()
                 ->assertJsonPath('pagination.total', 1)->assertJsonPath('customers.0.id', $customer->id);
@@ -71,6 +75,8 @@ class SubscriptionIndexDataTest extends TestCase
             ->assertJsonPath('subscriptions.0.id', $subscription->id);
         $this->getJson(route('subscriptions.data', ['search' => '09123456789', 'status' => 'pending']))
             ->assertOk()->assertJsonPath('pagination.total', 0);
+        $this->getJson(route('subscriptions.data', ['search' => '192.0.2.1']))
+            ->assertOk()->assertJsonPath('pagination.total', 0);
 
         $business = Customer::factory()->business()->active()->create([
             'tenant_id' => $tenant->id,
@@ -80,8 +86,7 @@ class SubscriptionIndexDataTest extends TestCase
         $this->getJson(route('customers.data', ['search' => 'North Coop']))->assertOk()
             ->assertJsonPath('customers.0.id', $business->id);
 
-        $search = ['search' => '۰۹۱۲۳۴۵۶۷۸۹'];
-        $this->post(route('subscriptions.export'), $search)->assertRedirect(route('subscriptions.index'));
+        $this->post(route('subscriptions.export'), ['search' => '192.0.2.15'])->assertRedirect(route('subscriptions.index'));
         $export = ImportExportRun::query()->where('tenant_id', $tenant->id)->latest('id')->firstOrFail();
         $this->assertSame(1, $export->total_rows);
         Storage::disk($export->disk)->assertExists($export->file_path);
@@ -92,17 +97,17 @@ class SubscriptionIndexDataTest extends TestCase
             'module' => BulkDeletionRun::MODULE_SUBSCRIPTIONS,
             'action' => BulkDeletionRun::ACTION_DELETE,
             'selection_mode' => BulkDeletionRun::SELECTION_ALL,
-            'filters' => $search,
+            'filters' => ['search' => '0729711208', 'customer_search' => true],
             'status' => BulkDeletionRun::STATUS_QUEUED,
         ]);
         BulkDeleteModelsJob::dispatchSync($legacyRun->id);
         $this->assertSame(0, $legacyRun->refresh()->deleted_count);
         $this->assertNotSoftDeleted($subscription);
 
-        $this->postJson(route('subscriptions.bulk-destroy'), $search + ['selection_mode' => 'all'])
+        $this->postJson(route('subscriptions.bulk-destroy'), ['search' => '0729711208', 'selection_mode' => 'all'])
             ->assertSuccessful();
         $this->assertSoftDeleted($subscription);
-        $this->postJson(route('customers.bulk-destroy'), $search + ['selection_mode' => 'all'])
+        $this->postJson(route('customers.bulk-destroy'), ['search' => '0729711208', 'selection_mode' => 'all'])
             ->assertSuccessful();
         $this->assertSoftDeleted($customer);
         $this->assertNotSoftDeleted($otherCustomer);

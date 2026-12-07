@@ -113,7 +113,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <div class="relative xl:col-span-2">
                 <x-ui.input.text type="search" id="customer-search" x-ref="searchInput" x-model="search" aria-label="Search customers"
-                    placeholder="Name, email, mobile, code, or PPPoE" class="pr-16 [&::-webkit-search-cancel-button]:hidden" />
+                    placeholder="Name, email, phone, IP, code, or PPPoE" class="pr-16 [&::-webkit-search-cancel-button]:hidden" />
                 <button type="button" x-cloak x-show="search" @click="search = ''; $refs.searchInput.focus()"
                     aria-label="Clear customer search" class="absolute inset-y-0 right-3 text-sm font-medium text-blue-600 hover:text-blue-700">Clear</button>
             </div>
