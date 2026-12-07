@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Subscription;
 
+use App\Services\IpdrClient;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,7 @@ class ShowSubscriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab' => ['nullable', Rule::in(['overview', 'usage', 'auth', 'billing', 'contract', 'invoices', 'activity', ...(config('ipdr.enabled') ? ['ipdr'] : [])])],
+            'tab' => ['nullable', Rule::in(['overview', 'usage', 'auth', 'billing', 'contract', 'invoices', 'activity', ...(config('ipdr.enabled') ? ['ipdr'] : []), ...(app(IpdrClient::class)->dnsQueriesEnabledFor((string) tenant_id()) ? ['dns-queries'] : [])])],
             'usage_view' => ['nullable', Rule::in(['table', 'chart'])],
             'usage_page' => ['nullable', 'integer', 'min:1'],
             'usage_per_page' => ['nullable', Rule::in([10, 25, 50, 100])],

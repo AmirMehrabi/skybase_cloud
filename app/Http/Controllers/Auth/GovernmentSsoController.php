@@ -11,6 +11,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class GovernmentSsoController extends Controller
@@ -85,6 +86,8 @@ class GovernmentSsoController extends Controller
         if (! $pending || ! is_string($state) || ! hash_equals($pending['state'], $state)
             || $pending['callback'] !== $request->url()
             || $pending['callback'] !== GovernmentSso::publicUrl('government-sso.callback')) {
+            Log::warning('Government SSO session validation failed', ['pending_present' => is_array($pending)]);
+
             return $this->failed($pending['guard'] ?? 'web');
         }
 
@@ -119,6 +122,8 @@ class GovernmentSsoController extends Controller
             $account = $model::query()->where('tenant_id', $pending['tenant_id'])
                 ->where('government_identity_hash', $hash)->where('status', 'active')->first();
             if (! $account) {
+                Log::warning('Government SSO account match failed', ['guard' => $guard]);
+
                 return $this->failed($guard, $tenant);
             }
 

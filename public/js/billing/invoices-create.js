@@ -1,125 +1,108 @@
 function createInvoice() {
     return {
-        form: {
-            customer_name: '',
-            customer_id: null,
-            subscription_code: '',
-            invoice_number: 'INV-2024-' + String(Math.floor(Math.random() * 900) + 100),
-            issue_date: new Date().toISOString().split('T')[0],
-            due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            billing_period_from: '',
-            billing_period_to: '',
-            items: [
-                { description: '', quantity: 1, unit_price: 0, total: 0 }
-            ],
-            discount_percent: 0,
-            tax_percent: 10,
-            tax_type: 'exclusive',
-            notes: '',
-            subtotal: 0,
-            discount_amount: 0,
-            tax_amount: 0,
-            total: 0
+        customers: [],
+        subscriptions: [],
+        search: '',
+        errors: [],
+        busy: false,
+        review: null,
+        nextKey: 0,
+        form: { customer_id: '', reference_subscription_id: '', due_date: '', notes: '', items: [] },
+
+        init() {
+            this.form.due_date = this.$el.dataset.dueDate;
+            this.addItem();
+            this.loadCustomers();
         },
 
-        customers: [
-            { id: 1, name: 'John Smith', email: 'john@example.com', code: 'CUS-001' },
-            { id: 2, name: 'Sarah Johnson', email: 'sarah@example.com', code: 'CUS-002' },
-            { id: 3, name: 'Tech Corp Ltd', email: 'billing@techcorp.com', code: 'CUS-003' },
-            { id: 4, name: 'Mike Williams', email: 'mike@example.com', code: 'CUS-004' },
-            { id: 5, name: 'Emily Davis', email: 'emily@example.com', code: 'CUS-005' },
-            { id: 6, name: 'ABC Enterprises', email: 'accounts@abc.com', code: 'CUS-006' },
-            { id: 7, name: 'Robert Brown', email: 'robert@example.com', code: 'CUS-007' }
-        ],
-
-        subscriptions: [
-            { code: 'SUB-001', name: 'Business Fiber 100Mbps' },
-            { code: 'SUB-002', name: 'Home Broadband 50Mbps' },
-            { code: 'SUB-003', name: 'Enterprise Fiber 1Gbps' },
-            { code: 'SUB-004', name: 'Home Broadband 25Mbps' },
-            { code: 'SUB-005', name: 'Business Fiber 200Mbps' },
-            { code: 'SUB-006', name: 'SOHO Broadband 100Mbps' }
-        ],
-
-        get filteredCustomers() {
-            if (!this.form.customer_name) {
-                return this.customers;
-            }
-            return this.customers.filter(c =>
-                c.name.toLowerCase().includes(this.form.customer_name.toLowerCase()) ||
-                c.email.toLowerCase().includes(this.form.customer_name.toLowerCase()) ||
-                c.code.toLowerCase().includes(this.form.customer_name.toLowerCase())
-            );
+        addItem() {
+            this.form.items.push({ key: this.nextKey++, description: '', quantity: '1', unit_price: '' });
         },
 
-        selectCustomer(customer) {
-            this.form.customer_name = customer.name;
-            this.form.customer_id = customer.id;
+        get customerName() {
+            return this.customers.find(customer => String(customer.id) === String(this.form.customer_id))?.name;
         },
 
-        addLineItem() {
-            this.form.items.push({
-                description: '',
-                quantity: 1,
-                unit_price: 0,
-                total: 0
+        get subscriptionCode() {
+            return this.subscriptions.find(subscription => String(subscription.id) === String(this.form.reference_subscription_id))?.subscription_code;
+        },
+
+        money(amount) {
+            return new Intl.NumberFormat(undefined, { style: 'currency', currency: this.review.currency || 'USD', currencyDisplay: 'code' }).format(amount);
+        },
+
+        async lookup(params) {
+            const response = await fetch(this.$el.dataset.options + '?' + new URLSearchParams(params), {
+                headers: { Accept: 'application/json' },
             });
+            if (!response.ok) {
+                throw new Error('Unable to load invoice options. Try again.');
+            }
+            return response.json();
         },
 
-        removeLineItem(index) {
-            if (this.form.items.length > 1) {
-                this.form.items.splice(index, 1);
-            } else {
-                this.form.items = [{ description: '', quantity: 1, unit_price: 0, total: 0 }];
+        async loadCustomers() {
+            const search = this.search;
+            try {
+                const results = await this.lookup({ search });
+                if (search !== this.search) return;
+                const selected = this.customers.find(customer => String(customer.id) === String(this.form.customer_id));
+                this.customers = selected && !results.some(customer => customer.id === selected.id) ? [selected, ...results] : results;
+            } catch (error) {
+                this.errors = [error.message];
             }
         },
 
-        formatCurrency(value) {
-            return window.formatMoney(value || 0);
-        },
-
-        calculateTotals() {
-            // Calculate line item totals
-            this.form.items.forEach(item => {
-                item.total = item.quantity * item.unit_price;
-            });
-
-            // Calculate subtotal
-            this.form.subtotal = this.form.items.reduce((sum, item) => sum + item.total, 0);
-
-            // Calculate discount
-            this.form.discount_amount = this.form.subtotal * (this.form.discount_percent / 100);
-
-            // Calculate taxable amount
-            const taxableAmount = this.form.subtotal - this.form.discount_amount;
-
-            // Calculate tax
-            this.form.tax_amount = taxableAmount * (this.form.tax_percent / 100);
-
-            // Calculate total
-            this.form.total = taxableAmount + this.form.tax_amount;
-        },
-
-        saveAsDraft() {
-            this.calculateTotals();
-            console.log('Saving as draft:', this.form);
-            alert('Invoice saved as draft!');
-        },
-
-        createInvoice() {
-            if (!this.form.customer_name) {
-                alert('Please select a customer');
-                return;
+        async loadSubscriptions() {
+            const customer = this.form.customer_id;
+            this.form.reference_subscription_id = '';
+            this.subscriptions = [];
+            if (!customer) return;
+            try {
+                const results = await this.lookup({ customer_id: customer });
+                if (customer === this.form.customer_id) this.subscriptions = results;
+            } catch (error) {
+                this.errors = [error.message];
             }
-            if (this.form.items.every(item => !item.description)) {
-                alert('Please add at least one line item with a description');
-                return;
-            }
+        },
 
-            this.calculateTotals();
-            console.log('Creating invoice:', this.form);
-            alert('Invoice created successfully!');
-            // In a real app, redirect to the invoice show page
-        }
-    }
+        async submit() {
+            if (this.busy) return;
+            this.busy = true;
+            this.errors = [];
+            const issuing = Boolean(this.review);
+            try {
+                const response = await fetch(issuing ? this.$el.dataset.store : this.$el.dataset.review, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': this.$el.dataset.csrf,
+                    },
+                    body: JSON.stringify({
+                        ...this.form,
+                        items: this.form.items.map(({ description, quantity, unit_price }) => ({ description, quantity, unit_price })),
+                        submission_key: this.$el.dataset.submissionKey,
+                        review_token: this.review?.review_token,
+                    }),
+                });
+                if (response.redirected) {
+                    window.location.assign(response.url);
+                    return;
+                }
+
+                const data = await response.json();
+                if (!response.ok) {
+                    this.errors = data.errors ? Object.values(data.errors).flat() : [data.message || 'Unable to save the invoice.'];
+                    if (response.status === 422) this.review = null;
+                    return;
+                }
+                this.review = data;
+            } catch {
+                this.errors = ['The request could not be completed. Try again.'];
+            } finally {
+                this.busy = false;
+            }
+        },
+    };
 }

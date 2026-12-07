@@ -1,0 +1,9 @@
+[Unit]
+Description=Check SkyBase RADIUS operations alerts every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

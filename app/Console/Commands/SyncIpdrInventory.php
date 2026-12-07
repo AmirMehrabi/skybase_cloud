@@ -19,7 +19,7 @@ class SyncIpdrInventory extends Command
 
     public function handle(IpdrInventoryService $inventory, IpdrClient $client): int
     {
-        if (! config('ipdr.enabled')) {
+        if (! config('ipdr.enabled') && ! config('ipdr.dns_queries_enabled')) {
             $this->info('IPDR integration is disabled.');
 
             return self::SUCCESS;
@@ -27,7 +27,8 @@ class SyncIpdrInventory extends Command
 
         return Cache::lock('ipdr:inventory-sync', 1800)->get(function () use ($inventory, $client): int {
             $failed = false;
-            foreach (Tenant::query()->when($this->option('tenant'), fn ($q, $id) => $q->whereKey($id))->cursor() as $tenant) {
+            $pilot = config('ipdr.enabled') ? null : config('ipdr.dns_pilot_tenant');
+            foreach (Tenant::query()->when($this->option('tenant'), fn ($q, $id) => $q->whereKey($id))->when($pilot, fn ($q, $id) => $q->whereKey($id))->cursor() as $tenant) {
                 try {
                     $count = app(TenantContext::class)->run((string) $tenant->id, function () use ($inventory, $client, $tenant): int {
                         Subscription::query()->where('tenant_id', $tenant->id)->withTrashed()->chunkById(100, function ($subscriptions) use ($inventory): void {

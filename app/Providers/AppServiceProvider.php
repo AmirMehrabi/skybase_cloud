@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
                 app(IpdrInventoryService::class)->subscription($subscription);
             });
             Event::listen('eloquent.'.$event.': '.SubscriptionIpRoute::class, function (SubscriptionIpRoute $route): void {
-                if (! config('ipdr.enabled')) {
+                if (! config('ipdr.enabled') && ! config('ipdr.dns_queries_enabled')) {
                     return;
                 }
                 $subscription = Subscription::query()->where('tenant_id', $route->tenant_id)->withTrashed()->find($route->subscription_id);
@@ -77,7 +77,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
             Event::listen('eloquent.'.$event.': '.IpAddress::class, function (IpAddress $address): void {
-                if (! config('ipdr.enabled')) {
+                if (! config('ipdr.enabled') && ! config('ipdr.dns_queries_enabled')) {
                     return;
                 }
                 $codes = array_filter([$address->subscription_code, $address->getOriginal('subscription_code')]);

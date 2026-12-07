@@ -24,6 +24,7 @@ class UpdateCustomerPortalSettingRequest extends FormRequest
     {
         return [
             'customer_portal_show_billing' => ['required', 'boolean'],
+            'customer_portal_allow_pppoe_password_reset' => ['sometimes', 'required', 'boolean'],
         ];
     }
 }

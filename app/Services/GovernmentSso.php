@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class GovernmentSso
 {
@@ -91,7 +93,7 @@ class GovernmentSso
 
     public function nationalId(array $settings, string $code, string $callback, ?string $verifier): ?string
     {
-        $client = Http::acceptJson()->timeout(10)->withoutRedirecting();
+        $client = Http::acceptJson()->connectTimeout(10)->timeout(25)->withoutRedirecting();
         $parameters = [
             'grant_type' => 'authorization_code',
             'code' => $code,
@@ -105,17 +107,43 @@ class GovernmentSso
         }
 
         $client = $settings['token_format'] === 'multipart' ? $client->asMultipart() : $client->asForm();
-        $token = $client->post(self::ORIGIN.$settings['token_path'], $parameters);
+        $started = microtime(true);
+        try {
+            $token = $client->post(self::ORIGIN.$settings['token_path'], $parameters);
+        } catch (ConnectionException $exception) {
+            $this->connectionFailed('token', $started, $exception);
+            throw $exception;
+        }
+        Log::info('Government SSO token exchange', ['http_status' => $token->status(), 'elapsed_ms' => (int) ((microtime(true) - $started) * 1000)]);
         $accessToken = $token->successful() ? $token->json('access_token') : null;
         if (! is_string($accessToken) || ! preg_match('/\A[A-Za-z0-9._~+\/=-]+\z/', $accessToken)) {
             return null;
         }
 
-        $profile = $client->withToken($accessToken)->get(self::ORIGIN.$settings['userinfo_path']);
+        $profileClient = Http::acceptJson()->withToken($accessToken)->connectTimeout(5)->timeout(10)->withoutRedirecting();
+        $started = microtime(true);
+        try {
+            $profile = $profileClient->retry(2, 300, fn ($exception): bool => $exception instanceof ConnectionException, throw: false)
+                ->get(self::ORIGIN.$settings['userinfo_path']);
+        } catch (ConnectionException $exception) {
+            $this->connectionFailed('profile', $started, $exception);
+            throw $exception;
+        }
+        Log::info('Government SSO profile retrieval', ['http_status' => $profile->status(), 'elapsed_ms' => (int) ((microtime(true) - $started) * 1000)]);
         $nationalId = $profile->successful() && $profile->json('isSuccess') !== false
             ? ($profile->json('data.nationalId') ?? $profile->json('nationalId'))
             : null;
 
         return is_string($nationalId) ? $nationalId : null;
+    }
+
+    private function connectionFailed(string $stage, float $started, ConnectionException $exception): void
+    {
+        preg_match('/cURL error ([0-9]+)/', $exception->getMessage(), $matches);
+        Log::warning('Government SSO connection failed', [
+            'stage' => $stage,
+            'curl_error' => isset($matches[1]) ? (int) $matches[1] : null,
+            'elapsed_ms' => (int) ((microtime(true) - $started) * 1000),
+        ]);
     }
 }

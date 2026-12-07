@@ -2,17 +2,136 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\Notifications\NotificationEventRegistry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BillingService
 {
+    public function reviewOneTimeInvoice(array $input): array
+    {
+        $customer = Customer::query()->whereKey($input['customer_id'])->first();
+        if (! $customer) {
+            throw ValidationException::withMessages(['customer_id' => 'Select an available customer.']);
+        }
+
+        $referenceId = $input['reference_subscription_id'] ?? null;
+        if ($referenceId !== null && ! $customer->subscriptions()->whereKey($referenceId)->exists()) {
+            throw ValidationException::withMessages(['reference_subscription_id' => 'Select a subscription belonging to this customer.']);
+        }
+
+        $today = Invoice::billingToday()->toDateString();
+        if ($input['due_date'] < $today) {
+            throw ValidationException::withMessages(['due_date' => 'The due date must be today or later.']);
+        }
+
+        $taxResolver = app(TaxResolverService::class);
+        $tax = $taxResolver->resolve($customer);
+        $rows = [];
+        foreach ($input['items'] as $item) {
+            $subtotal = round((float) $item['unit_price'] * 100) * (int) $item['quantity'] / 100;
+            $taxAmount = $taxResolver->calculate($subtotal, $tax['percentage']);
+            $rows[] = [
+                'description' => $item['description'],
+                'quantity' => (int) $item['quantity'],
+                'unit_price' => (float) $item['unit_price'],
+                'subtotal' => $subtotal,
+                'tax_percentage' => $tax['percentage'],
+                'tax_amount' => $taxAmount,
+                'total' => round($subtotal + $taxAmount, 2),
+            ];
+        }
+
+        $total = round(array_sum(array_column($rows, 'total')), 2);
+        if ($total <= 0 || $total > 9999999999.99) {
+            throw ValidationException::withMessages(['items' => 'The invoice total must be positive and within the supported amount.']);
+        }
+
+        $review = [
+            'issue_date' => $today,
+            'due_date' => $input['due_date'],
+            'currency' => tenant()->currency,
+            'tax_label' => $tax['label'],
+            'items' => $rows,
+            'subtotal' => round(array_sum(array_column($rows, 'subtotal')), 2),
+            'tax_total' => round(array_sum(array_column($rows, 'tax_amount')), 2),
+            'total' => $total,
+        ];
+        $review['review_token'] = hash_hmac('sha256', json_encode([
+            tenant_id(), (int) $customer->id, (int) $referenceId, $input['notes'] ?? null, $input['submission_key'], $review,
+        ], JSON_THROW_ON_ERROR), config('app.key'));
+
+        return $review;
+    }
+
+    public function issueOneTimeInvoice(array $input): Invoice
+    {
+        $matchingInvoice = Invoice::query()->where('submission_key', $input['submission_key']);
+        if ($existing = (clone $matchingInvoice)->first()) {
+            return $existing;
+        }
+
+        try {
+            return (new Invoice)->getConnection()->transaction(function () use ($input): Invoice {
+                $review = $this->reviewOneTimeInvoice($input);
+                if (! hash_equals($review['review_token'], $input['review_token'] ?? '')) {
+                    throw ValidationException::withMessages(['review_token' => 'Review the current invoice totals before issuing.']);
+                }
+
+                $invoice = Invoice::create([
+                    'tenant_id' => tenant_id(),
+                    'customer_id' => $input['customer_id'],
+                    'reference_subscription_id' => $input['reference_subscription_id'] ?? null,
+                    'type' => 'one_time',
+                    'submission_key' => $input['submission_key'],
+                    'invoice_number' => $this->generateInvoiceNumber(tenant_id()),
+                    'issue_date' => $review['issue_date'],
+                    'due_date' => $review['due_date'],
+                    'subtotal' => $review['subtotal'],
+                    'tax_total' => $review['tax_total'],
+                    'total' => $review['total'],
+                    'balance_due' => $review['total'],
+                    'notes' => $input['notes'] ?? null,
+                    'status' => 'issued',
+                ]);
+
+                foreach ($review['items'] as $item) {
+                    $invoice->items()->create(['tenant_id' => $invoice->tenant_id] + $item);
+                }
+
+                $invoice->getConnection()->afterCommit(function () use ($invoice): void {
+                    try {
+                        app(TenantNotificationService::class)->notifyCustomer($invoice->customer, NotificationEventRegistry::INVOICE_CREATED, [
+                            'title' => 'Your invoice is ready',
+                            'body' => "Invoice {$invoice->invoice_number} is ready for review.",
+                            'category' => 'billing',
+                            'action_url' => route('customer.invoices.index'),
+                            'event_identity' => 'invoice-created:'.$invoice->id,
+                        ], $invoice);
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                    }
+                });
+
+                return $invoice;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($existing = $matchingInvoice->first()) {
+                return $existing;
+            }
+
+            throw $exception;
+        }
+    }
+
     public function createInvoiceForSubscription(Subscription $subscription, ?CarbonInterface $periodStart = null, bool $includeOneTimeItems = false): ?Invoice
     {
         if (app(TenantContext::class)->id() === null) {

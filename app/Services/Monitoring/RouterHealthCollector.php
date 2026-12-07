@@ -16,6 +16,7 @@ class RouterHealthCollector
         private PingProbe $pingProbe,
         private RouterOsMonitoringService $routerOsMonitoring,
         private RrdToolService $rrdTool,
+        private RouterLeaseRecovery $leaseRecovery,
     ) {}
 
     /**
@@ -105,6 +106,7 @@ class RouterHealthCollector
         );
 
         if ($expectsManagement) {
+            $this->leaseRecovery->observe($router, $managementError === null, $resource['uptime']);
             $this->observeManagement($router, $managementError);
         }
 

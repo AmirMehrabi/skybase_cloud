@@ -99,10 +99,11 @@ class RouterOsClient
      * @param  resource  $connection
      * @return array<int, array<string, string>>
      */
-    public function readResponse($connection): array
+    public function readResponse($connection, bool $preserveEmptyRows = false): array
     {
         $rows = [];
         $current = [];
+        $inRow = false;
 
         while (true) {
             $word = $this->readWord($connection);
@@ -112,19 +113,24 @@ class RouterOsClient
             }
 
             if ($word === '!done') {
-                if ($current !== []) {
+                if ($current !== [] || ($preserveEmptyRows && $inRow)) {
                     $rows[] = $current;
                 }
 
                 return $rows;
             }
 
+            if ($word === '!fatal') {
+                throw new RuntimeException('RouterOS API returned a fatal error.');
+            }
+
             if ($word === '!re') {
-                if ($current !== []) {
+                if ($current !== [] || ($preserveEmptyRows && $inRow)) {
                     $rows[] = $current;
                 }
 
                 $current = [];
+                $inRow = true;
 
                 continue;
             }

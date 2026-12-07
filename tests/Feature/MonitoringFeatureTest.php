@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Monitoring\CustomerBandwidthUsageService;
 use App\Services\Monitoring\PingProbe;
 use App\Services\Monitoring\RouterHealthCollector;
+use App\Services\Monitoring\RouterLeaseRecovery;
 use App\Services\Monitoring\RouterOsMonitoringService;
 use App\Services\Monitoring\RrdToolService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +27,7 @@ class MonitoringFeatureTest extends TestCase
 
     public function test_management_authentication_failure_alerts_even_while_ping_is_reachable(): void
     {
+        config(['radius_allocation.reconcile_confirmed' => true]);
         [$tenant, $user] = $this->tenantUser('alpha-net');
         $router = Router::factory()->online()->create([
             'tenant_id' => $tenant->id,
@@ -57,6 +59,7 @@ class MonitoringFeatureTest extends TestCase
 
         $this->assertSame('online', $collector->collect($router)['status']);
         $this->assertSame(1, (clone $alerts)->where('data->title', 'Router management recovered')->count());
+        $this->assertSame(0, app(RouterLeaseRecovery::class)->state($router)['due_at']);
     }
 
     public function test_network_monitoring_page_is_tenant_scoped(): void

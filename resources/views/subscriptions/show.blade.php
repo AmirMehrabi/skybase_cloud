@@ -975,6 +975,14 @@ $getStatusBadgeClass = static function (mixed $status): mixed
                         IPDR Traffic
                     </button>
                     @endif
+                    @if(app(\App\Services\IpdrClient::class)->dnsQueriesEnabledFor((string) $subscriptionModel->tenant_id))
+                    <button type="button" @click="tab = 'dns-queries'"
+                        :aria-selected="tab === 'dns-queries'" aria-controls="subscription-dns-queries-panel"
+                        :class="tab === 'dns-queries' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                        class="whitespace-nowrap py-4 px-6 border-b-2 font-medium text-sm transition-colors">
+                        Domains queried
+                    </button>
+                    @endif
                     <button @click="tab = 'auth'"
                         :class="tab === 'auth' ? 'border-blue-500 text-blue-600' :
                             'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
@@ -1785,6 +1793,9 @@ $getStatusBadgeClass = static function (mixed $status): mixed
 
                 @if(config('ipdr.enabled'))
                     @include('modules.subscriptions.partials.ipdr-tab', ['ipdrSubscription' => $subscriptionModel])
+                @endif
+                @if(app(\App\Services\IpdrClient::class)->dnsQueriesEnabledFor((string) $subscriptionModel->tenant_id))
+                    @include('modules.subscriptions.partials.dns-queries-tab', ['dnsSubscription' => $subscriptionModel])
                 @endif
 
                 <!-- TAB: Auth Attempts -->

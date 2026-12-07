@@ -59,7 +59,10 @@ class SettingController extends Controller
             'notifications' => ['notificationSettings' => app(NotificationPreferenceService::class)->tenantSettings($tenant->id), 'notificationEvents' => NotificationEventRegistry::events()],
             'billing' => ['taxSettings' => app(TaxResolverService::class)->settings($tenant->id)],
             'payment-gateway' => ['gatewaySettings' => app(PayfastGateway::class)->settings($tenant->id), 'gatewayAttempts' => GatewayPaymentAttempt::query()->latest('id')->limit(20)->get()],
-            'customer-portal' => ['showBilling' => CustomerPortalSettings::showsBilling($tenant->id)],
+            'customer-portal' => [
+                'showBilling' => CustomerPortalSettings::showsBilling($tenant->id),
+                'allowPppoePasswordReset' => CustomerPortalSettings::allowsPppoePasswordReset($tenant->id),
+            ],
             default => [],
         };
 
@@ -106,6 +109,17 @@ class SettingController extends Controller
                 'group' => 'customer_portal',
             ]
         );
+
+        if ($request->has('customer_portal_allow_pppoe_password_reset')) {
+            Setting::updateOrCreate(
+                ['tenant_id' => $tenant->id, 'key' => 'customer_portal.allow_pppoe_password_reset'],
+                [
+                    'value' => $request->boolean('customer_portal_allow_pppoe_password_reset'),
+                    'type' => 'boolean',
+                    'group' => 'customer_portal',
+                ]
+            );
+        }
 
         return redirect()
             ->route('settings.section', ['section' => 'customer-portal'])

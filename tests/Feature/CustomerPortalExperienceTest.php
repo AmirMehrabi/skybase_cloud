@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Plan;
+use App\Models\RadiusCheck;
+use App\Models\Setting;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Services\Monitoring\CustomerBandwidthUsageService;
@@ -40,6 +42,121 @@ class CustomerPortalExperienceTest extends TestCase
 
         $this->get(route('customer.subscriptions.show', $otherSubscription))
             ->assertNotFound();
+    }
+
+    public function test_customer_can_reset_only_an_eligible_owned_pppoe_subscription_when_enabled(): void
+    {
+        $tenant = $this->createTenant();
+        $customer = $this->createCustomer($tenant, 'owner@example.com');
+        $otherCustomer = $this->createCustomer($tenant, 'other@example.com');
+        $foreignTenant = Tenant::factory()->create(['status' => 'active']);
+        $foreignCustomer = $this->createCustomer($foreignTenant, 'foreign@example.com');
+        $subscription = $this->createSubscription($tenant, $customer, 'SUB-PPPOE', [
+            'connection_type' => 'pppoe',
+            'service_type' => 'hotspot',
+            'pppoe_username' => 'portal-owner',
+            'pppoe_password' => 'old-password',
+        ]);
+        $subscription->plan()->update(['status' => 'active']);
+        $other = $this->createSubscription($tenant, $otherCustomer, 'SUB-OTHER');
+        $foreign = $this->createSubscription($foreignTenant, $foreignCustomer, 'SUB-FOREIGN');
+        $dhcp = $this->createSubscription($tenant, $customer, 'SUB-DHCP');
+        $showUrl = route('customer.subscriptions.show', $subscription);
+        $resetUrl = route('customer.subscriptions.pppoe-password.reset', $subscription);
+
+        $password = 'new-connection-password';
+        $credentials = ['password' => $password, 'password_confirmation' => $password];
+
+        $this->actingAs($customer, 'customer')->get($showUrl)->assertOk()->assertDontSee('Save new password');
+        $this->post($resetUrl, $credentials)->assertForbidden();
+
+        Setting::create([
+            'tenant_id' => $tenant->id,
+            'key' => 'customer_portal.allow_pppoe_password_reset',
+            'value' => true,
+            'type' => 'boolean',
+            'group' => 'customer_portal',
+        ]);
+
+        foreach ([$other, $foreign] as $unowned) {
+            $this->post(route('customer.subscriptions.pppoe-password.reset', $unowned), $credentials)->assertNotFound();
+        }
+
+        $this->post(route('customer.subscriptions.pppoe-password.reset', $dhcp), $credentials)->assertForbidden();
+        $this->get($showUrl)->assertOk()->assertSee('Change Hotspot password')->assertSee('Save new password');
+
+        $this->get(route('customer.dashboard'))->assertOk()->assertSee('Change Hotspot password');
+        $this->get(route('customer.subscriptions.index'))->assertOk()->assertSee($showUrl.'#connection-password', false);
+        $this->get($resetUrl)->assertRedirect($showUrl.'#connection-password');
+        $this->get(route('customer.subscriptions.pppoe-password.form', $other))->assertNotFound();
+
+        $second = $this->createSubscription($tenant, $customer, 'SUB-SECOND', [
+            'connection_type' => 'pppoe',
+            'pppoe_username' => 'portal-second',
+            'pppoe_password' => 'second-password',
+        ]);
+        $second->plan()->update(['status' => 'active']);
+        $secondUrl = route('customer.subscriptions.show', $second);
+        $this->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertSee('Choose a subscription')
+            ->assertSee($showUrl.'#connection-password', false)
+            ->assertSee($secondUrl.'#connection-password', false);
+
+        $other->updateQuietly(['connection_type' => 'pppoe', 'pppoe_username' => 'portal-second']);
+        $this->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Choose a subscription')
+            ->assertDontSee($secondUrl.'#connection-password', false);
+        $this->get(route('customer.subscriptions.index'))->assertOk()->assertDontSee($secondUrl.'#connection-password', false);
+        $this->get($secondUrl)->assertOk()->assertDontSee('Save new password');
+        $this->post(route('customer.subscriptions.pppoe-password.reset', $second), $credentials)->assertForbidden();
+
+        $this->post($resetUrl, [...$credentials, 'password_confirmation' => 'mismatched-password'])
+            ->assertRedirect($showUrl.'#connection-password')
+            ->assertSessionHasErrors('password')
+            ->assertSessionMissing('_old_input.password')
+            ->assertSessionMissing('_old_input.password_confirmation');
+        $this->assertSame('old-password', $subscription->refresh()->pppoe_password);
+
+        $this->post($resetUrl, $credentials)
+            ->assertStatus(303)
+            ->assertRedirect($showUrl.'#connection-password')
+            ->assertDontSee($password);
+        $this->assertSame($password, $subscription->refresh()->pppoe_password);
+        $this->assertSame($password, RadiusCheck::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('username', 'portal-owner')
+            ->where('attribute', 'Cleartext-Password')
+            ->firstOrFail()->value);
+        $this->assertDatabaseHas('activity_log', [
+            'tenant_id' => $tenant->id,
+            'subject_id' => $subscription->id,
+            'causer_id' => $customer->id,
+            'event' => 'pppoe_password_reset',
+        ]);
+        $this->get($showUrl)->assertOk()->assertDontSee($password);
+
+        Subscription::saved(function (Subscription $saved) use ($subscription): void {
+            if ($saved->is($subscription) && $saved->wasChanged('pppoe_password')) {
+                throw new \RuntimeException('Simulated provisioning failure');
+            }
+        });
+
+        $this->post($resetUrl, ['password' => 'another-password', 'password_confirmation' => 'another-password'])
+            ->assertServiceUnavailable();
+        $this->assertSame($password, $subscription->refresh()->pppoe_password);
+        $this->assertSame($password, RadiusCheck::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('username', 'portal-owner')
+            ->where('attribute', 'Cleartext-Password')
+            ->firstOrFail()->value);
+
+        config(['security.enforce_rate_limits' => true]);
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->post(route('customer.subscriptions.pppoe-password.reset', $dhcp), $credentials)->assertForbidden();
+        }
+        $this->post($resetUrl, $credentials)->assertTooManyRequests();
     }
 
     public function test_customer_portal_does_not_expose_the_assigned_subscription_ip_address(): void

@@ -72,7 +72,7 @@ class DashboardController extends Controller
             'id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
             'customer_name' => $invoice->customer?->full_name ?? 'N/A',
-            'subscription_code' => $invoice->subscription?->subscription_code ?? 'N/A',
+            'subscription_code' => $invoice->isOneTime() ? 'One-time' : ($invoice->subscription?->subscription_code ?? 'N/A'),
             'total' => (float) $invoice->total,
             'due_date' => $invoice->due_date?->toDateString(),
             'status' => $invoice->status,

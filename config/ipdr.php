@@ -2,6 +2,8 @@
 
 return [
     'enabled' => (bool) env('IPDR_ENABLED', false),
+    'dns_queries_enabled' => (bool) env('IPDR_DNS_QUERIES_ENABLED', false),
+    'dns_pilot_tenant' => env('IPDR_DNS_PILOT_TENANT'),
     'url' => env('IPDR_URL'),
     'integration_token' => env('IPDR_INTEGRATION_TOKEN'),
     'collector_host' => env('IPDR_COLLECTOR_HOST'),

@@ -54,6 +54,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SkybaseBillingController;
 use App\Http\Controllers\SmsGatewayController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SubscriptionDnsQueriesController;
 use App\Http\Controllers\SubscriptionIpdrController;
 use App\Http\Controllers\SubscriptionUsageController;
 use App\Http\Controllers\Support\TicketController as SupportTicketController;
@@ -73,9 +74,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['guest:web,customer', 'throttle:20,1,government-sso'])->prefix('auth/usw')->name('government-sso.')->group(function (): void {
-    Route::post('/{guard}/start', [GovernmentSsoController::class, 'start'])->whereIn('guard', ['web', 'customer'])->name('start');
-    Route::get('/redirect', [GovernmentSsoController::class, 'entry'])->name('entry');
-    Route::get('/callback', [GovernmentSsoController::class, 'callback'])->name('callback');
+    Route::post('/{guard}/start', [GovernmentSsoController::class, 'start'])->whereIn('guard', ['web', 'customer'])->name('start')->block(90, 90);
+    Route::get('/redirect', [GovernmentSsoController::class, 'entry'])->name('entry')->block(90, 90);
+    Route::get('/callback', [GovernmentSsoController::class, 'callback'])->name('callback')->block(90, 90);
 });
 
 $customerPortalRoutes = function (): void {
@@ -91,6 +92,8 @@ $customerPortalRoutes = function (): void {
         Route::get('/dashboard/usage', [CustomerPortalDashboardController::class, 'usage'])->name('dashboard.usage');
         Route::get('/subscriptions', [CustomerPortalSubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('/subscriptions/{subscription}', [CustomerPortalSubscriptionController::class, 'show'])->whereNumber('subscription')->name('subscriptions.show');
+        Route::get('/subscriptions/{subscription}/pppoe-password/reset', [CustomerPortalSubscriptionController::class, 'showPppoePasswordForm'])->whereNumber('subscription')->name('subscriptions.pppoe-password.form');
+        Route::post('/subscriptions/{subscription}/pppoe-password/reset', [CustomerPortalSubscriptionController::class, 'resetPppoePassword'])->whereNumber('subscription')->middleware('throttle:password-changes')->name('subscriptions.pppoe-password.reset');
         Route::get('/subscriptions/{subscription}/bandwidth/history', [CustomerPortalSubscriptionController::class, 'bandwidthHistory'])->whereNumber('subscription')->name('subscriptions.bandwidth.history');
         Route::get('/profile', [CustomerPortalProfileController::class, 'show'])->name('profile.show');
         Route::patch('/profile/password', [CustomerPortalProfileController::class, 'updatePassword'])->middleware('throttle:password-changes')->name('profile.password.update');
@@ -397,6 +400,7 @@ Route::middleware(['auth', 'email.verified', 'initialize_tenancy', 'check_tenant
     // Subscription Management Routes
     Route::prefix('subscriptions')->name('subscriptions.')->group(function () {
         Route::get('/{subscription}/ipdr', SubscriptionIpdrController::class)->whereNumber('subscription')->name('ipdr');
+        Route::get('/{subscription}/dns-queries', SubscriptionDnsQueriesController::class)->whereNumber('subscription')->name('dns-queries');
         Route::get('/', [SubscriptionController::class, 'index'])->name('index');
         Route::get('/data', [SubscriptionController::class, 'data'])->name('data');
         Route::get('/stats', [SubscriptionController::class, 'stats'])->name('stats');
@@ -541,10 +545,13 @@ Route::middleware(['auth', 'email.verified', 'initialize_tenancy', 'check_tenant
         Route::prefix('invoices')->name('invoices.')->group(function () {
             Route::get('/', [InvoiceController::class, 'index'])->name('index');
             Route::post('/generate-recurring', [InvoiceController::class, 'generateRecurring'])->name('generate-recurring');
-            Route::get('/create', fn () => view('billing.invoices.create'))->name('create');
+            Route::get('/create', [InvoiceController::class, 'create'])->name('create');
+            Route::get('/customer-options', [InvoiceController::class, 'customerOptions'])->name('customer-options');
+            Route::post('/review', [InvoiceController::class, 'review'])->name('review');
+            Route::post('/', [InvoiceController::class, 'store'])->name('store');
             Route::post('/{invoice}/payments', [PaymentController::class, 'storeForInvoice'])->name('payments.store');
             Route::get('/{invoice}', [InvoiceController::class, 'show'])->name('show');
-            Route::get('/{invoice}/edit', fn ($invoice) => view('billing.invoices.edit', compact('invoice')))->name('edit');
+            Route::get('/{invoice}/edit', [InvoiceController::class, 'edit'])->name('edit');
             Route::patch('/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('cancel');
         });
 

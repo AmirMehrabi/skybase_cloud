@@ -26,6 +26,9 @@ class Invoice extends Model
         'tenant_id',
         'customer_id',
         'subscription_id',
+        'reference_subscription_id',
+        'submission_key',
+        'type',
         'invoice_number',
         'billing_period_start',
         'billing_period_end',
@@ -72,6 +75,25 @@ class Invoice extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    public function referenceSubscription(): BelongsTo
+    {
+        return $this->belongsTo(Subscription::class, 'reference_subscription_id');
+    }
+
+    public function isOneTime(): bool
+    {
+        return $this->type === 'one_time';
+    }
+
+    public function billingDescription(): string
+    {
+        if ($this->isOneTime()) {
+            return 'One-time';
+        }
+
+        return $this->billing_period_start?->format('M j, Y').' - '.$this->billing_period_end?->format('M j, Y');
     }
 
     public function items(): HasMany

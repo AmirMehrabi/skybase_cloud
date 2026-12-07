@@ -163,14 +163,20 @@ class SubscriptionIpAllocationService
         ]);
     }
 
-    public function release(Subscription $subscription, string $token, bool $onlyExpiredPending = false, ?CarbonInterface $seenBefore = null): void
+    public function release(Subscription $subscription, string $token, bool $onlyExpiredPending = false, ?CarbonInterface $seenBefore = null, ?SubscriptionIpLease $observedLease = null): bool
     {
-        $subscription->getConnection()->transaction(function () use ($subscription, $token, $onlyExpiredPending, $seenBefore): void {
+        return $subscription->getConnection()->transaction(function () use ($subscription, $token, $onlyExpiredPending, $seenBefore, $observedLease): bool {
             $subscription = Subscription::query()->withTrashed()->where('tenant_id', $subscription->tenant_id)->lockForUpdate()->findOrFail($subscription->id);
             $lease = $subscription->ipLeases()->where('token', $token)->whereNull('released_at')->lockForUpdate()->first();
             if (! $lease || ($onlyExpiredPending && ($lease->confirmed_at || ! $lease->pending_until?->isPast()))
-                || ($seenBefore && $lease->last_seen_at->greaterThan($seenBefore))) {
-                return;
+                || ($seenBefore && $lease->last_seen_at->greaterThan($seenBefore))
+                || ($observedLease && (! $lease->confirmed_at || ! $lease->is($observedLease)
+                    || (int) $subscription->router_id !== (int) $observedLease->router_id
+                    || (int) $lease->router_id !== (int) $observedLease->router_id
+                    || $lease->ip_address !== $observedLease->ip_address
+                    || ! $lease->last_seen_at->equalTo($observedLease->last_seen_at)
+                    || ! $lease->confirmed_at->equalTo($observedLease->confirmed_at)))) {
+                return false;
             }
             $ip = IpAddress::query()->where('tenant_id', $subscription->tenant_id)->find($lease->ip_address_id);
             $lease->update(['released_at' => now(), 'session_key' => null, 'ip_address_id' => null]);
@@ -185,6 +191,8 @@ class SubscriptionIpAllocationService
             if ($subscription->trashed()) {
                 $this->releaseReservations($subscription);
             }
+
+            return true;
         });
     }
 }

@@ -1,0 +1,12 @@
+[Unit]
+Description=Deliver SkyBase RADIUS operations alerts
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+EnvironmentFile=/etc/skybase/radius-alert.env
+StateDirectory=skybase-radius-alert
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/local/lib/skybase-radius/skybase-radius-alert.py

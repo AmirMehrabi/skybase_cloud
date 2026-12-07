@@ -24,11 +24,25 @@
                 @php($gatewaySettings = app(\App\Services\PayfastGateway::class)->settings(auth('customer')->user()->tenant_id))
                 @forelse($invoices as $invoice)
                     <tr>
-                        <td class="px-5 py-4 text-sm font-medium text-slate-950">{{ $invoice->invoice_number }}</td>
-                        <td class="px-5 py-4 text-sm text-slate-600">{{ $invoice->subscription?->subscription_code ?? 'N/A' }}</td>
+                        <td class="px-5 py-4 text-sm font-medium text-slate-950">{{ $invoice->invoice_number }}
+                            @if($invoice->isOneTime())
+                                <details class="mt-1 text-slate-600">
+                                    <summary class="cursor-pointer">One-time · View charges</summary>
+                                    <ul class="mt-2 space-y-1">
+                                        @foreach($invoice->items as $item)
+                                            <li>{{ $item->quantity }} × {{ $item->description }} · {{ \App\Support\Currency::label(tenant()->currency, '') }}{{ number_format((float) $item->total, 2) }}</li>
+                                        @endforeach
+                                    </ul>
+                                    @if($invoice->notes)
+                                        <p class="mt-2 whitespace-pre-wrap">{{ $invoice->notes }}</p>
+                                    @endif
+                                </details>
+                            @endif
+                        </td>
+                        <td class="px-5 py-4 text-sm text-slate-600">{{ ($invoice->subscription ?? $invoice->referenceSubscription)?->subscription_code ?? 'N/A' }}</td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $invoice->issue_date?->format('M d, Y') }}</td>
                         <td class="px-5 py-4 text-sm text-slate-600">{{ $invoice->due_date?->format('M d, Y') }}</td>
-                        <td class="px-5 py-4 text-sm font-semibold text-slate-950">{{ \App\Support\Currency::label($invoice->currency, '') }}{{ number_format((float) $invoice->total, 2) }}</td>
+                        <td class="px-5 py-4 text-sm font-semibold text-slate-950">{{ \App\Support\Currency::label(tenant()->currency, '') }}{{ number_format((float) $invoice->total, 2) }}</td>
                         <td class="px-5 py-4 text-sm"><span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700">{{ str_replace('_', ' ', $invoice->status) }}</span></td>
                         <td class="px-5 py-4 text-sm">
                             @if(app(\App\Services\PayfastGateway::class)->ready($gatewaySettings) && tenant()->currency === 'ZAR' && in_array($invoice->status, ['issued', 'partially_paid', 'overdue']) && (float) $invoice->balance_due >= 5)

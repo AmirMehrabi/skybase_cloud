@@ -200,6 +200,9 @@ class SubscriptionConcurrentDevicesTest extends TestCase
         $this->postJson($url, $payload)->assertForbidden();
         $response = $this->withToken($this->token)->postJson($url, $payload)->assertOk();
         $this->assertSame('10.0.0.21', $response->json('reply:Framed-IP-Address.value'));
+        $this->withToken($this->token)->postJson($url, [...$payload, 'session_key' => 'login-2'])->assertOk();
+        $this->withToken($this->token)->postJson($url, [...$payload, 'session_key' => 'login-3'])
+            ->assertUnprocessable()->assertJsonValidationErrors('concurrent_devices');
         $this->withToken($this->token)->postJson($url, [...$payload, 'router_id' => $this->subscription->router_id + 999])->assertNotFound();
         $otherTenant = Tenant::factory()->create();
         $this->withToken($this->token)->postJson('/api/v1/radius/'.$otherTenant->id.'/allocate', $payload)->assertForbidden();

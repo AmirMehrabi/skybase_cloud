@@ -108,7 +108,7 @@ class PaymentController extends Controller
             'customer_id' => $payment->customer?->id,
             'invoice_number' => $payment->invoice?->invoice_number ?? 'N/A',
             'invoice_id' => $payment->invoice_id,
-            'invoice_description' => $payment->invoice?->billing_period_start?->format('M j, Y').' - '.$payment->invoice?->billing_period_end?->format('M j, Y'),
+            'invoice_description' => $payment->invoice?->billingDescription(),
             'invoice_date' => $payment->invoice?->issue_date?->toDateString(),
             'invoice_total' => (float) ($payment->invoice?->total ?? 0),
             'amount' => (float) $payment->amount,

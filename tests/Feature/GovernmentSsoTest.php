@@ -153,6 +153,22 @@ class GovernmentSsoTest extends TestCase
         $response->assertSessionHas('government_sso.pending.guard', 'customer');
     }
 
+    public function test_profile_connection_failure_is_retried_without_redeeming_the_code_twice(): void
+    {
+        Http::fake([
+            GovernmentSso::ORIGIN.'/oauth2/token' => Http::response(['access_token' => 'provider-token']),
+            GovernmentSso::ORIGIN.'/api/v1/User/userinfo' => Http::sequence()
+                ->pushFailedConnection()
+                ->push(['data' => ['nationalId' => '0123456789'], 'isSuccess' => true]),
+        ]);
+
+        $settings = ['token_format' => 'form', 'token_path' => '/oauth2/token',
+            'userinfo_path' => '/api/v1/User/userinfo', 'client_id' => 'test', 'client_secret' => 'secret'];
+        $this->assertSame('0123456789', app(GovernmentSso::class)->nationalId($settings, 'one-use-code', 'https://example.test/callback', null));
+        $this->assertCount(1, Http::recorded(fn ($request): bool => $request->url() === GovernmentSso::ORIGIN.'/oauth2/token'));
+        $this->assertSame(90, app('router')->getRoutes()->getByName('government-sso.callback')->locksFor());
+    }
+
     private function configure(Tenant $tenant, string $guard): void
     {
         app(TenantContext::class)->run($tenant->id, fn () => Setting::set(GovernmentSso::KEY, [

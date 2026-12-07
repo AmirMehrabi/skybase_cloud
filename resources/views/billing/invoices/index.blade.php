@@ -123,6 +123,7 @@
                             <td class="px-6 py-4">
                                 <div class="flex flex-col">
                                     <a :href="'/billing/invoices/' + invoice.id" class="text-sm font-medium text-blue-600 hover:text-blue-700" x-text="invoice.invoice_number"></a>
+                                <span x-show="invoice.one_time" class="block text-xs text-gray-500">One-time</span>
                                     <span class="text-xs text-gray-500" x-text="invoice.subscription_code"></span>
                                 </div>
                             </td>
@@ -154,7 +155,7 @@
                             <td class="px-6 py-4">
                                 <div class="flex items-center justify-end gap-1">
                                     <x-ui.action-icon x-bind:href="'/billing/invoices/' + invoice.id" icon="view" label="View" />
-                                    <x-ui.action-icon x-bind:href="'/billing/invoices/' + invoice.id + '/edit'" icon="edit" label="Edit" />
+                                    <x-ui.action-icon x-show="!invoice.one_time" x-bind:href="'/billing/invoices/' + invoice.id + '/edit'" icon="edit" label="Edit" />
                                     <x-ui.action-icon as="button" icon="payment" label="Record Payment" @click="openPaymentModal(invoice)" />
                                     <x-ui.action-icon href="#" icon="download" label="Download PDF" />
                                     <div class="relative" x-data="{ open: false }">

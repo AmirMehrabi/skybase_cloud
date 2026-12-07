@@ -366,7 +366,7 @@ class RadiusProvisioningService
         }
     }
 
-    private function usesLdapRadiusAuthentication(string $tenantId): bool
+    public function usesLdapRadiusAuthentication(string $tenantId): bool
     {
         $settings = Setting::get('ldap.radius_auth', [], $tenantId) ?? [];
 

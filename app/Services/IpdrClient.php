@@ -8,9 +8,16 @@ use RuntimeException;
 
 class IpdrClient
 {
-    private function request(string $tenantId): PendingRequest
+    public function dnsQueriesEnabledFor(string $tenantId): bool
     {
-        if (! config('ipdr.enabled') || ! config('ipdr.url') || strlen((string) config('ipdr.integration_token')) < 32) {
+        $pilot = config('ipdr.dns_pilot_tenant');
+
+        return config('ipdr.dns_queries_enabled') && (blank($pilot) || $pilot === $tenantId);
+    }
+
+    private function request(string $tenantId, bool $allowDnsOnly = false): PendingRequest
+    {
+        if ((! config('ipdr.enabled') && ! ($allowDnsOnly && $this->dnsQueriesEnabledFor($tenantId))) || ! config('ipdr.url') || strlen((string) config('ipdr.integration_token')) < 32) {
             throw new RuntimeException('The IPDR integration is not configured.');
         }
 
@@ -20,7 +27,7 @@ class IpdrClient
 
     public function inventory(string $tenantId, array $routers, array $bindings): void
     {
-        $response = $this->request($tenantId)->post('/api/internal/v1/skybase/inventory', compact('routers', 'bindings'))->throw()->json();
+        $response = $this->request($tenantId, allowDnsOnly: true)->post('/api/internal/v1/skybase/inventory', compact('routers', 'bindings'))->throw()->json();
         if (($response['accepted'] ?? false) !== true) {
             throw new RuntimeException('IPDR did not acknowledge inventory receipt.');
         }
@@ -29,5 +36,10 @@ class IpdrClient
     public function report(string $tenantId, array $filters): array
     {
         return $this->request($tenantId)->get('/api/internal/v1/skybase/report', $filters)->throw()->json();
+    }
+
+    public function dnsQueries(string $tenantId, array $filters): array
+    {
+        return $this->request($tenantId, allowDnsOnly: true)->get('/api/internal/v1/skybase/dns-queries', $filters)->throw()->json();
     }
 }

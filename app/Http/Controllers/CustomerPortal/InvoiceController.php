@@ -15,7 +15,7 @@ class InvoiceController extends Controller
 
         $invoices = $request->user('customer')
             ->invoices()
-            ->with('subscription.plan')
+            ->with(['subscription.plan', 'referenceSubscription', 'items'])
             ->latest('issue_date')
             ->get();
 

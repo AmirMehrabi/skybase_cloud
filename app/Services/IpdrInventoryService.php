@@ -17,7 +17,7 @@ class IpdrInventoryService
 {
     public function subscription(Subscription $subscription): void
     {
-        if (! config('ipdr.enabled') || ! Schema::hasTable('ipdr_bindings')) {
+        if ((! config('ipdr.enabled') && ! app(IpdrClient::class)->dnsQueriesEnabledFor((string) $subscription->tenant_id)) || ! Schema::hasTable('ipdr_bindings')) {
             return;
         }
         $tenant = (string) $subscription->tenant_id;
