@@ -330,16 +330,19 @@ class Subscription extends Model implements LdapImportable
         if ($advanced) {
             $search = is_string($search) ? trim($search) : '';
         }
+        $extended = $advanced === Customer::INDEX_SEARCH_VERSION;
+        $ipAddress = $extended && filter_var($search, FILTER_VALIDATE_IP) !== false ? $search : null;
 
         $query
-            ->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $search) {
-                $query->where(function ($query) use ($advanced, $search) {
+            ->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $extended, $ipAddress, $search) {
+                $query->where(function ($query) use ($advanced, $extended, $ipAddress, $search) {
                     $query->where('subscription_code', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%")
                         ->orWhere('pppoe_username', 'like', "%{$search}%")
-                        ->orWhereHas('customer', function (Builder $customer) use ($advanced, $search): void {
+                        ->when($ipAddress, fn (Builder $query): Builder => $query->orWhere('ip_address', $ipAddress))
+                        ->orWhereHas('customer', function (Builder $customer) use ($advanced, $extended, $search): void {
                             if ($advanced) {
-                                $customer->matchingContact($search);
+                                $customer->matchingContact($search, $extended);
                             } else {
                                 $customer->where('name', 'like', "%{$search}%")
                                     ->orWhere('email', 'like', "%{$search}%");

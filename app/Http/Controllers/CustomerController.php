@@ -38,7 +38,7 @@ class CustomerController extends Controller
     public function data(Request $request): JsonResponse
     {
         $filters = $request->only(['search', 'status', 'plan', 'site', 'router', 'organization']);
-        $filters['customer_search'] = true;
+        $filters['customer_search'] = Customer::INDEX_SEARCH_VERSION;
 
         $customers = Customer::filter($filters)
             ->with([
@@ -417,7 +417,7 @@ class CustomerController extends Controller
             $request->only(['search', 'status', 'plan', 'site', 'router', 'organization']),
             fn (mixed $value): bool => filled($value),
         );
-        $filters['customer_search'] = true;
+        $filters['customer_search'] = Customer::INDEX_SEARCH_VERSION;
 
         $run = BulkDeletionRun::query()->create([
             'tenant_id' => $tenantId,

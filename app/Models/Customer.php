@@ -26,6 +26,8 @@ class Customer extends Authenticatable implements LdapImportable
     use BelongsToUserGroup;
     use HasFactory, ImportableFromLdap, LogsTenantActivity, Notifiable, SoftDeletes;
 
+    public const int INDEX_SEARCH_VERSION = 2;
+
     protected $fillable = [
         'tenant_id',
         'user_group_id',
@@ -166,11 +168,13 @@ class Customer extends Authenticatable implements LdapImportable
         if ($advanced) {
             $search = is_string($search) ? trim($search) : '';
         }
+        $extended = $advanced === self::INDEX_SEARCH_VERSION;
+        $ipAddress = $extended && filter_var($search, FILTER_VALIDATE_IP) !== false ? $search : null;
 
-        $query->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $search) {
-            $query->where(function ($query) use ($advanced, $search) {
+        $query->when($advanced ? filled($search) : $search, function ($query) use ($advanced, $extended, $ipAddress, $search) {
+            $query->where(function ($query) use ($advanced, $extended, $ipAddress, $search) {
                 if ($advanced) {
-                    $query->where(fn (Builder $customer): Builder => $customer->matchingContact($search));
+                    $query->where(fn (Builder $customer): Builder => $customer->matchingContact($search, $extended));
                 } else {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%")
@@ -179,8 +183,11 @@ class Customer extends Authenticatable implements LdapImportable
 
                 $query->orWhere('phone', 'like', "%{$search}%")
                     ->orWhere('customer_code', 'like', "%{$search}%")
-                    ->orWhereHas('subscriptions', function ($query) use ($search): void {
-                        $query->where('pppoe_username', 'like', "%{$search}%");
+                    ->orWhereHas('subscriptions', function (Builder $subscription) use ($ipAddress, $search): void {
+                        $subscription->where(function (Builder $match) use ($ipAddress, $search): void {
+                            $match->where('pppoe_username', 'like', "%{$search}%")
+                                ->when($ipAddress, fn (Builder $query): Builder => $query->orWhere('ip_address', $ipAddress));
+                        });
                     });
             });
         })->when($filters['status'] ?? null, function ($query, $status) {
@@ -190,12 +197,12 @@ class Customer extends Authenticatable implements LdapImportable
         });
     }
 
-    public function scopeMatchingContact(Builder $query, string $search): Builder
+    public function scopeMatchingContact(Builder $query, string $search, bool $includePhone = false): Builder
     {
         $search = trim($search);
         $nameFragments = preg_split('/\s+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
 
-        return $query->where(function (Builder $contact) use ($search, $nameFragments): void {
+        return $query->where(function (Builder $contact) use ($search, $nameFragments, $includePhone): void {
             $contact->whereLike('email', "%{$search}%")
                 ->orWhere(function (Builder $name) use ($nameFragments): void {
                     foreach ($nameFragments as $fragment) {
@@ -207,25 +214,37 @@ class Customer extends Authenticatable implements LdapImportable
                     }
                 });
 
-            if (preg_match('/\A[0-9۰-۹٠-٩+().\s-]+\z/u', $search) === 1) {
-                $digits = str_replace(array_keys(self::MOBILE_SEARCH_REPLACEMENTS), array_values(self::MOBILE_SEARCH_REPLACEMENTS), $search);
+            if ($includePhone) {
+                $contact->orWhereLike('phone', "%{$search}%");
+            }
+
+            if ((! $includePhone || filter_var($search, FILTER_VALIDATE_IP) === false) && preg_match('/\A[0-9۰-۹٠-٩+().\s-]+\z/u', $search) === 1) {
+                $digits = str_replace(array_keys(self::NUMBER_SEARCH_REPLACEMENTS), array_values(self::NUMBER_SEARCH_REPLACEMENTS), $search);
                 $digits = preg_replace('/\A(?:0098|98|0)(?=9)/', '', $digits);
 
                 if (filled($digits)) {
-                    $mobile = $contact->getQuery()->getGrammar()->wrap($contact->qualifyColumn('mobile'));
-                    $bindings = [];
-                    foreach (self::MOBILE_SEARCH_REPLACEMENTS as $character => $replacement) {
-                        $mobile = "replace({$mobile}, ?, ?)";
-                        array_push($bindings, $character, $replacement);
+                    $this->orWhereNormalizedNumber($contact, 'mobile', $digits);
+                    if ($includePhone) {
+                        $this->orWhereNormalizedNumber($contact, 'phone', $digits);
                     }
-
-                    $contact->orWhereRaw("{$mobile} like ?", [...$bindings, "%{$digits}%"]);
                 }
             }
         });
     }
 
-    private const array MOBILE_SEARCH_REPLACEMENTS = [
+    private function orWhereNormalizedNumber(Builder $query, string $column, string $digits): void
+    {
+        $number = $query->getQuery()->getGrammar()->wrap($query->qualifyColumn($column));
+        $bindings = [];
+        foreach (self::NUMBER_SEARCH_REPLACEMENTS as $character => $replacement) {
+            $number = "replace({$number}, ?, ?)";
+            array_push($bindings, $character, $replacement);
+        }
+
+        $query->orWhereRaw("{$number} like ?", [...$bindings, "%{$digits}%"]);
+    }
+
+    private const array NUMBER_SEARCH_REPLACEMENTS = [
         '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
         '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
         '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
