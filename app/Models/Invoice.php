@@ -43,6 +43,9 @@ class Invoice extends Model
         'balance_due',
         'status',
         'notes',
+        'sent_at',
+        'sent_by',
+        'reminder_requested_at',
     ];
 
     protected function casts(): array
@@ -51,6 +54,8 @@ class Invoice extends Model
             'billing_period_start' => 'date',
             'billing_period_end' => 'date',
             'issue_date' => 'date',
+            'sent_at' => 'datetime',
+            'reminder_requested_at' => 'datetime',
             'due_date' => 'date',
             'grace_ends_at' => 'date',
             'subtotal' => 'decimal:2',
@@ -75,6 +80,11 @@ class Invoice extends Model
     public function subscription(): BelongsTo
     {
         return $this->belongsTo(Subscription::class);
+    }
+
+    public function sentBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sent_by')->where('users.tenant_id', tenant_id());
     }
 
     public function referenceSubscription(): BelongsTo

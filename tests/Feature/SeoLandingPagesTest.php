@@ -35,7 +35,7 @@ class SeoLandingPagesTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Your ISP, in one place.');
+        $response->assertSee('Running an ISP is complicated enough.');
         $response->assertSee('ISP & WISP CRM Software for MikroTik Networks | SkyBase');
         $response->assertSee('<link rel="canonical" href="'.route('home').'">', false);
         $response->assertSee(route('seo.wisp-management-software', absolute: false));
@@ -48,7 +48,7 @@ class SeoLandingPagesTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('ISP and WISP CRM for MikroTik operators');
+        $response->assertSee('PPPoE session');
         $response->assertSee('How do the 14-day trial and Free plan differ?');
         $response->assertSee('Will my payment provider and currency work?');
         $response->assertSee(route('guide'), false);

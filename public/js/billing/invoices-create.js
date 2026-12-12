@@ -9,9 +9,20 @@ function createInvoice() {
         nextKey: 0,
         form: { customer_id: '', reference_subscription_id: '', due_date: '', notes: '', items: [] },
 
-        init() {
+        async init() {
             this.form.due_date = this.$el.dataset.dueDate;
-            this.addItem();
+            const duplicate = JSON.parse(this.$el.dataset.duplicate || 'null');
+            if (duplicate) {
+                this.customers = [duplicate.customer];
+                this.form.customer_id = String(duplicate.customer.id);
+                this.form.notes = duplicate.notes || '';
+                this.form.items = duplicate.items.map(item => ({ ...item, key: this.nextKey++ }));
+                await this.loadSubscriptions();
+                if (this.subscriptions.some(subscription => subscription.id === duplicate.reference)) {
+                    this.form.reference_subscription_id = String(duplicate.reference);
+                }
+            }
+            if (!this.form.items.length) this.addItem();
             this.loadCustomers();
         },
 

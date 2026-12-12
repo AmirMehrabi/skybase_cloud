@@ -39,18 +39,6 @@
                     </svg>
                     Edit
                 </a>
-                <button type="button" x-show="invoice.status !== 'void' && Number(invoice.balance_due) > 0" @click="openPaymentModal = true" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    Record Payment
-                </button>
-                <button class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                    </svg>
-                    Send Invoice
-                </button>
                 <div x-data="{ open: false }" class="relative">
                     <button @click="open = !open" @click.outside="open = false" class="inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50">
                         More
@@ -59,9 +47,22 @@
                         </svg>
                     </button>
                     <div x-show="open" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50" style="display: none;">
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Download PDF</a>
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Send Reminder</a>
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Duplicate</a>
+                        <a :href="invoice.pdf_url" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Download PDF</a>
+                        @if(auth()->user()->hasPermission('billing.write'))
+                            <a :href="invoice.duplicate_url" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Duplicate</a>
+                        @endif
+                        @if(auth()->user()->hasPermission('billing.actions'))
+                            <form method="POST" :action="invoice.reminder_url" x-show="invoice.is_outstanding"
+                                  @submit="if (!confirm('Send a payment reminder for ' + invoice.invoice_number + '? Balance ' + formatCurrency(invoice.balance_due) + ', due ' + invoice.due_date + '.')) $event.preventDefault()">
+                                @csrf
+                                <button type="submit" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-50">Send Reminder</button>
+                            </form>
+                            <form method="POST" :action="invoice.sent_url" x-show="!invoice.sent_at && ['issued', 'partially_paid', 'paid', 'overdue'].includes(invoice.status)">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-50">Mark as Sent</button>
+                            </form>
+                        @endif
                         <hr class="my-1">
                         <button type="button" x-show="invoice.status !== 'void'" @click="cancelInvoice(); open = false" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">Cancel Invoice</button>
                     </div>
@@ -70,6 +71,10 @@
         </div>
     </div>
 
+    @if($errors->any())
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ $errors->first() }}</p>
+    @endif
+    <p x-show="invoice.sent_at" class="text-sm text-gray-600" x-text="'Marked as sent ' + invoice.sent_at + (invoice.sent_by_name ? ' by ' + invoice.sent_by_name : '')"></p>
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <!-- Main Content -->
         <div class="xl:col-span-2 space-y-6">

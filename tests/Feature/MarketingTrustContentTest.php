@@ -17,7 +17,7 @@ class MarketingTrustContentTest extends TestCase
         $response->assertSee('A note from the founder');
         $response->assertSee('Abbie Barlowe');
         $response->assertSee('Ultech Solutions');
-        $response->assertSee('What do you need to do?');
+        $response->assertSee('I paid yesterday. Why am I offline?');
         $response->assertSee('Start my 14-day trial');
         $response->assertSee('href="'.route('auth.register').'"', false);
         $response->assertSee('No credit card required. Free for up to 40 subscribers.');

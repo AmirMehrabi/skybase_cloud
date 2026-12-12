@@ -28,9 +28,13 @@
                     </svg>
                 </button>
                 <div x-show="open" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50" style="display: none;">
-                    <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Export as CSV</a>
-                    <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Export as PDF</a>
-                    <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Export as Excel</a>
+                    <a href="{{ route('billing.invoices.exports.csv', $filters) }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Export as CSV</a>
+                    @foreach(['pdf' => 'PDF', 'xlsx' => 'Excel'] as $format => $label)
+                        <form method="POST" action="{{ route('billing.invoices.exports.store', ['format' => $format] + $filters) }}">
+                            @csrf
+                            <button type="submit" class="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Export as {{ $label }}</button>
+                        </form>
+                    @endforeach
                 </div>
             </div>
             <form method="POST" action="{{ route('billing.invoices.generate-recurring') }}">
@@ -51,40 +55,48 @@
         </div>
     </div>
 
-    <!-- Filters Card -->
-    <div class="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-semibold text-gray-900">Filters</h3>
-            <button x-show="hasActiveFilters" @click="clearFilters()" class="text-sm text-blue-600 hover:text-blue-700 font-medium" style="display: none;">
-                Clear All
-            </button>
+    @if($errors->any())
+        <p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ $errors->first() }}</p>
+    @endif
+    <form method="GET" action="{{ route('billing.invoices.index') }}" class="grid items-end gap-4 rounded-xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-6">
+        <x-ui.input.text name="search" label="Search invoices" :value="$filters['search'] ?? null" />
+        <x-ui.input.select name="status" label="Status" placeholder="All statuses" :value="$filters['status'] ?? null"
+            :options="['draft' => 'Draft', 'issued' => 'Issued', 'partially_paid' => 'Partially paid', 'paid' => 'Paid', 'overdue' => 'Overdue', 'void' => 'Void']" />
+        <x-ui.input.text name="date_from" type="date" label="Issued from" :value="$filters['date_from'] ?? null" />
+        <x-ui.input.text name="date_to" type="date" label="Issued through" :value="$filters['date_to'] ?? null" />
+        <x-ui.input.text name="customer" label="Customer" :value="$filters['customer'] ?? null" />
+        <div class="flex items-center gap-3">
+            <x-ui.button type="submit">Apply filters</x-ui.button>
+            <a href="{{ route('billing.invoices.index') }}" class="text-sm text-blue-700">Clear</a>
         </div>
+    </form>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-            <div class="xl:col-span-2">
-                <input type="text" x-model="search" placeholder="Search invoice #, customer..." class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2.5 px-3 border">
-            </div>
-
-            <select x-model="status" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2.5 px-3 border bg-white">
-                <option value="">All Statuses</option>
-                <template x-for="option in filterOptions.statuses" :key="option.value">
-                    <option :value="option.value" x-text="option.label"></option>
-                </template>
-            </select>
-
-            <input type="date" x-model="dateFrom" placeholder="From Date" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2.5 px-3 border">
-
-            <input type="date" x-model="dateTo" placeholder="To Date" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2.5 px-3 border">
-
-            <input type="text" x-model="customer" placeholder="Customer name" class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2.5 px-3 border">
-        </div>
-    </div>
+    @if($exports->isNotEmpty())
+        <details class="rounded-xl border border-gray-200 bg-white p-4">
+            <summary class="cursor-pointer font-medium">Recent exports</summary>
+            <ul class="mt-2 space-y-2 text-sm">
+                @foreach($exports as $export)
+                    <li>
+                        {{ strtoupper($export->filters['format']) }} · {{ $export->created_at }} · {{ ucfirst($export->status) }}
+                        @if($export->status === 'completed')
+                            <a class="text-blue-700" href="{{ route('billing.invoices.exports.download', $export) }}">Download</a>
+                        @elseif($export->error)
+                            <span>{{ $export->error }}</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            @if($exports->contains(fn ($export) => in_array($export->status, ['queued', 'processing'], true)))
+                <a class="text-sm text-blue-700" href="{{ route('billing.invoices.index', $filters) }}">Refresh export status</a>
+            @endif
+        </details>
+    @endif
 
     <!-- Stats Summary -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
             <p class="text-xs font-medium text-gray-500">Total Invoices</p>
-            <p class="text-xl font-bold text-gray-900 mt-1" x-text="filteredInvoices.length"></p>
+            <p class="text-xl font-bold text-gray-900 mt-1" x-text="invoices.length"></p>
         </div>
         <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
             <p class="text-xs font-medium text-gray-500">Total Amount</p>
@@ -124,6 +136,7 @@
                                 <div class="flex flex-col">
                                     <a :href="'/billing/invoices/' + invoice.id" class="text-sm font-medium text-blue-600 hover:text-blue-700" x-text="invoice.invoice_number"></a>
                                 <span x-show="invoice.one_time" class="block text-xs text-gray-500">One-time</span>
+                                <span x-show="invoice.sent_at" class="block text-xs text-gray-500" x-text="'Sent ' + invoice.sent_at"></span>
                                     <span class="text-xs text-gray-500" x-text="invoice.subscription_code"></span>
                                 </div>
                             </td>
@@ -157,12 +170,23 @@
                                     <x-ui.action-icon x-bind:href="'/billing/invoices/' + invoice.id" icon="view" label="View" />
                                     <x-ui.action-icon x-show="!invoice.one_time" x-bind:href="'/billing/invoices/' + invoice.id + '/edit'" icon="edit" label="Edit" />
                                     <x-ui.action-icon as="button" icon="payment" label="Record Payment" @click="openPaymentModal(invoice)" />
-                                    <x-ui.action-icon href="#" icon="download" label="Download PDF" />
+                                    <x-ui.action-icon x-bind:href="invoice.pdf_url" icon="download" label="Download PDF" />
                                     <div class="relative" x-data="{ open: false }">
                                         <x-ui.action-icon as="button" icon="more" label="More actions" @click="open = !open" @click.outside="open = false" />
                                         <div x-show="open" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50" style="display: none;">
-                                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Send Reminder</a>
-                                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Mark as Sent</a>
+                                            @if(auth()->user()->hasPermission('billing.actions'))
+                                                <form method="POST" :action="invoice.reminder_url" x-show="invoice.is_outstanding" @submit="if (!confirm('Send a payment reminder for ' + invoice.invoice_number + '? Balance ' + formatCurrency(invoice.balance_due) + ', due ' + invoice.due_date + '.')) $event.preventDefault()">
+                                                    @csrf
+                                                    <button type="submit" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-50">Send Reminder</button>
+                                                </form>
+                                            @endif
+                                            @if(auth()->user()->hasPermission('billing.actions'))
+                                                <form method="POST" :action="invoice.sent_url" x-show="!invoice.sent_at && ['issued', 'partially_paid', 'paid', 'overdue'].includes(invoice.status)">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <button type="submit" class="block w-full px-4 py-2 text-left text-sm hover:bg-gray-50">Mark as Sent</button>
+                                                </form>
+                                            @endif
                                             <button type="button" @click="cancelInvoice(invoice); open = false" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">Cancel Invoice</button>
                                         </div>
                                     </div>
@@ -180,9 +204,9 @@
                                     </svg>
                                 </div>
                                 <p class="text-sm text-gray-500">No invoices found</p>
-                                <button @click="clearFilters()" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+                                <a href="{{ route('billing.invoices.index') }}" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
                                     Clear Filters
-                                </button>
+                                </a>
                             </div>
                         </td>
                     </tr>

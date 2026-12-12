@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Billing;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Billing\InvoiceFiltersRequest;
 use App\Http\Requests\Billing\IssueOneTimeInvoiceRequest;
 use App\Models\Customer;
+use App\Models\ImportExportRun;
 use App\Models\Invoice;
 use App\Services\ActivityLogFormatter;
 use App\Services\BillingService;
+use App\Services\InvoiceDocuments;
 use App\Services\TaxResolverService;
+use App\Support\UserGroups\UserGroupContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,20 +62,23 @@ class InvoiceController extends Controller
         return redirect()->route('billing.invoices.show', $invoice)->with('success', 'Invoice issued.');
     }
 
-    public function index(): View
+    public function index(InvoiceFiltersRequest $request, InvoiceDocuments $documents): View
     {
-        $invoices = Invoice::query()
-            ->with(['tenant', 'customer', 'subscription', 'referenceSubscription'])
-            ->latest()
-            ->get()
+        $filters = $request->validated();
+        $invoices = $documents->query($filters)->with('tenant')->get()
             ->map(fn (Invoice $invoice): array => $this->transformInvoice($invoice));
+        $scope = app(UserGroupContext::class);
+        $exports = ImportExportRun::query()->where('tenant_id', tenant_id())
+            ->where('user_id', $request->user()->id)->where('module', 'invoices')->latest('id')->limit(5)->get()
+            ->filter(fn (ImportExportRun $run): bool => ($run->filters['requester_group'] ?? null) === $scope->groupId()
+                && ($run->filters['requester_unrestricted'] ?? false) === $scope->bypassesScope());
 
-        return view('billing.invoices.index', compact('invoices'));
+        return view('billing.invoices.index', compact('invoices', 'filters', 'exports'));
     }
 
     public function show(Invoice $invoice): View
     {
-        $invoice->load(['tenant', 'customer', 'subscription', 'referenceSubscription', 'items', 'payments']);
+        $invoice->load(['tenant', 'customer', 'subscription', 'referenceSubscription', 'items', 'payments', 'sentBy']);
 
         return view('billing.invoices.show', [
             'invoice' => $this->transformInvoice($invoice, true),
@@ -116,6 +123,11 @@ class InvoiceController extends Controller
         $data = [
             'id' => $invoice->id,
             'one_time' => $invoice->isOneTime(),
+            'sent_at' => $invoice->sent_at?->toDateTimeString(),
+            'pdf_url' => route('billing.invoices.pdf', $invoice),
+            'duplicate_url' => route('billing.invoices.duplicate', $invoice),
+            'reminder_url' => route('billing.invoices.reminder', $invoice),
+            'sent_url' => route('billing.invoices.sent', $invoice),
             'invoice_number' => $invoice->invoice_number,
             'currency' => $invoice->tenant?->currency ?? 'USD',
             'customer_name' => $invoice->customer?->full_name ?? 'N/A',
@@ -140,6 +152,7 @@ class InvoiceController extends Controller
         if ($includeDetails) {
             $taxSettings = app(TaxResolverService::class)->settings((string) $invoice->tenant_id);
 
+            $data['sent_by_name'] = $invoice->sentBy?->name;
             $data['tax_label'] = $taxSettings['name'];
             $data['tax_note'] = $taxSettings['invoice_note'];
             $data['show_tax_id_on_invoice'] = $taxSettings['show_tax_id_on_invoice'];

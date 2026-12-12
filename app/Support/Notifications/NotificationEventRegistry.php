@@ -10,6 +10,8 @@ class NotificationEventRegistry
 
     public const TICKET_STAFF_REPLY = 'support.staff_reply';
 
+    public const INVOICE_MANUAL_REMINDER = 'billing.invoice_manual_reminder';
+
     public const INVOICE_CREATED = 'billing.invoice_created';
 
     public const INVOICE_OVERDUE = 'billing.invoice_overdue';
@@ -37,6 +39,7 @@ class NotificationEventRegistry
             'subscription.cancelled' => ['label' => 'Subscription cancelled', 'category' => 'subscription', 'severity' => 'warning', 'critical' => false, 'roles' => ['owner', 'admin', 'support']],
             'subscription.plan_changed' => ['label' => 'Subscription service changed', 'category' => 'subscription', 'severity' => 'info', 'critical' => false, 'roles' => ['owner', 'admin', 'support']],
             'network.router_recovered' => ['label' => 'Router recovered', 'category' => 'network', 'severity' => 'success', 'critical' => false, 'roles' => ['owner', 'admin', 'noc']],
+            self::INVOICE_MANUAL_REMINDER => ['label' => 'Manual invoice reminder', 'category' => 'billing', 'severity' => 'info', 'critical' => false, 'roles' => []],
             'billing.invoice_reminder_7' => ['label' => 'Invoice reminder (7 days)', 'category' => 'billing', 'severity' => 'info', 'critical' => false, 'roles' => []],
             'billing.invoice_reminder_5' => ['label' => 'Invoice reminder (5 days)', 'category' => 'billing', 'severity' => 'info', 'critical' => false, 'roles' => []],
             'billing.invoice_reminder_3' => ['label' => 'Invoice reminder (3 days)', 'category' => 'billing', 'severity' => 'info', 'critical' => false, 'roles' => []],

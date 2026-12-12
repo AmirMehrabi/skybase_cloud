@@ -5,6 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-4xl space-y-6"
      x-data="createInvoice"
+     data-duplicate="{{ json_encode($duplicate ?? null, JSON_THROW_ON_ERROR) }}"
      data-options="{{ route('billing.invoices.customer-options') }}"
      data-review="{{ route('billing.invoices.review') }}"
      data-store="{{ route('billing.invoices.store') }}"
@@ -16,6 +17,13 @@
         <h1 class="text-2xl font-bold text-gray-900">Create One-time Invoice</h1>
         <a href="{{ route('billing.invoices.index') }}" class="text-sm font-medium text-blue-700">Back to invoices</a>
     </div>
+
+    @isset($duplicate)
+        <p class="text-sm text-gray-600">Copying {{ $duplicate['source'] }} into a new one-time invoice. Review the charges before issuing.</p>
+        @if($duplicate['has_discounts'])
+            <p class="text-sm text-amber-800">The source invoice has discounts. Adjust copied unit prices before issuing if the same discount should apply.</p>
+        @endif
+    @endisset
 
     <ul x-show="errors.length" role="alert" class="space-y-1 rounded-lg bg-red-50 p-4 text-sm text-red-800">
         <template x-for="(error, index) in errors" :key="index">

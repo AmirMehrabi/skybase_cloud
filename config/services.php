@@ -2,6 +2,8 @@
 
 return [
 
+    'invoice_pdf' => ['browser' => env('INVOICE_PDF_BROWSER', '/usr/bin/google-chrome')],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

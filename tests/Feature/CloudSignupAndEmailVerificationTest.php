@@ -134,6 +134,9 @@ class CloudSignupAndEmailVerificationTest extends TestCase
     /** @return array<string, string> */
     private function registrationPayload(): array
     {
+        $this->get(route('auth.register'))->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+
         return [
             'cf-turnstile-response' => 'test-token',
             'website' => '',
