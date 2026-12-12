@@ -6,9 +6,10 @@
 <div class="mx-auto max-w-4xl space-y-6"
      x-data="createInvoice"
      data-duplicate="{{ json_encode($duplicate ?? null, JSON_THROW_ON_ERROR) }}"
-     data-options="{{ route('billing.invoices.customer-options') }}"
-     data-review="{{ route('billing.invoices.review') }}"
-     data-store="{{ route('billing.invoices.store') }}"
+     data-customers="{{ json_encode($customerOptions ?? [], JSON_THROW_ON_ERROR) }}"
+     data-options="{{ route('billing.invoices.customer-options', [], false) }}"
+     data-review="{{ route('billing.invoices.review', [], false) }}"
+     data-store="{{ route('billing.invoices.store', [], false) }}"
      data-due-date="{{ $dueDate }}"
      data-submission-key="{{ $submissionKey }}"
      data-csrf="{{ csrf_token() }}"
@@ -35,19 +36,39 @@
         <fieldset :disabled="busy" class="space-y-6">
             <div x-show="!review" class="space-y-6">
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <x-ui.input.text name="customer-search" type="search" label="Find customer"
-                        placeholder="Search by name or customer code" x-model="search" @input.debounce.300ms="loadCustomers" />
-                    <x-ui.input.select name="customer_id" label="Customer" placeholder="Select a customer" required x-model="form.customer_id" @change="loadSubscriptions">
-                        <template x-for="customer in customers" :key="customer.id">
-                            <option :value="customer.id" x-text="customer.name + ' (' + customer.customer_code + ')'"></option>
-                        </template>
-                    </x-ui.input.select>
-                    <x-ui.input.select name="reference_subscription_id" label="Subscription reference (optional)" placeholder="No subscription reference"
-                        x-model="form.reference_subscription_id" x-bind:disabled="!form.customer_id">
-                        <template x-for="subscription in subscriptions" :key="subscription.id">
-                            <option :value="subscription.id" x-text="subscription.subscription_code"></option>
-                        </template>
-                    </x-ui.input.select>
+                    <x-input.searchable-picker name="invoice-customer" label="Customer" selection="customerName" placeholder="Select a customer">
+                        <x-ui.input.text type="search" aria-label="Search customers" placeholder="Search by name or customer code"
+                            x-ref="search" x-model="search" @input.debounce.300ms="loadCustomers()" @keydown.enter.prevent="$event.preventDefault()" />
+                        <div class="max-h-56 overflow-y-auto" :aria-busy="loadingCustomers">
+                            <template x-for="customer in customers" :key="customer.id">
+                                <button type="button" @click="chooseCustomer(customer); $dispatch('picker-selected')"
+                                    class="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-gray-50 focus:bg-blue-50">
+                                    <span x-text="customer.name"></span>
+                                    <span class="ml-1 text-gray-500" x-text="customer.customer_code"></span>
+                                </button>
+                            </template>
+                            <p x-show="loadingCustomers" class="px-3 py-2 text-sm text-gray-500" role="status">Searching customers…</p>
+                            <p x-show="!loadingCustomers && customers.length === 0" class="px-3 py-2 text-sm text-gray-500" role="status">No customers found.</p>
+                            <button type="button" x-show="customerLookupFailed" @click="loadCustomers()" class="px-3 py-2 text-sm text-blue-700">Retry customer search</button>
+                        </div>
+                    </x-input.searchable-picker>
+                    <x-input.searchable-picker name="invoice-subscription" label="Subscription reference (optional)" selection="subscriptionCode"
+                        placeholder="No subscription reference" disabled="!form.customer_id">
+                        <x-ui.input.text type="search" aria-label="Search subscriptions" placeholder="Search subscription codes"
+                            x-ref="search" x-model="subscriptionSearch" @keydown.enter.prevent="$event.preventDefault()" />
+                        <div class="max-h-56 overflow-y-auto" :aria-busy="loadingSubscriptions">
+                            <button type="button" @click="form.reference_subscription_id = ''; $dispatch('picker-selected')"
+                                class="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-gray-50 focus:bg-blue-50">No subscription reference</button>
+                            <template x-for="subscription in filteredSubscriptions" :key="subscription.id">
+                                <button type="button" @click="form.reference_subscription_id = String(subscription.id); $dispatch('picker-selected')"
+                                    class="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-gray-50 focus:bg-blue-50" x-text="subscription.subscription_code"></button>
+                            </template>
+                            <p x-show="loadingSubscriptions" class="px-3 py-2 text-sm text-gray-500" role="status">Loading subscriptions…</p>
+                            <p x-show="!loadingSubscriptions && !subscriptionLookupFailed && filteredSubscriptions.length === 0"
+                                class="px-3 py-2 text-sm text-gray-500" role="status">No matching subscriptions.</p>
+                            <button type="button" x-show="subscriptionLookupFailed" @click="loadSubscriptions()" class="px-3 py-2 text-sm text-blue-700">Retry subscription lookup</button>
+                        </div>
+                    </x-input.searchable-picker>
                     <x-ui.input.text name="due_date" type="date" label="Due date" x-model="form.due_date" required />
                 </div>
 

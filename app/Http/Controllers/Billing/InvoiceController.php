@@ -13,6 +13,7 @@ use App\Services\BillingService;
 use App\Services\InvoiceDocuments;
 use App\Services\TaxResolverService;
 use App\Support\UserGroups\UserGroupContext;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class InvoiceController extends Controller
     public function create(): View
     {
         return view('billing.invoices.create', [
+            'customerOptions' => $this->customersForPicker(),
             'dueDate' => Invoice::billingToday()->addDays(7)->toDateString(),
             'submissionKey' => (string) Str::uuid(),
         ]);
@@ -43,11 +45,17 @@ class InvoiceController extends Controller
             $customer = Customer::query()->findOrFail($request->integer('customer_id'));
 
             return response()->json($customer->subscriptions()
-                ->orderBy('subscription_code')->get(['id', 'subscription_code']));
+                ->orderBy('subscriptions.subscription_code')->get(['subscriptions.id', 'subscriptions.subscription_code']));
         }
 
-        return response()->json(Customer::filter(['search' => $request->string('search')->substr(0, 100)->toString()])
-            ->orderBy('name')->limit(30)->get(['id', 'name', 'customer_code']));
+        return response()->json($this->customersForPicker($request->string('search')->trim()->substr(0, 100)->toString()));
+    }
+
+    private function customersForPicker(string $search = ''): Collection
+    {
+        return Customer::filter(['search' => $search, 'customer_search' => Customer::INDEX_SEARCH_VERSION])
+            ->orderBy('customers.name')->orderBy('customers.id')->limit(30)
+            ->get(['customers.id', 'customers.name', 'customers.customer_code']);
     }
 
     public function review(IssueOneTimeInvoiceRequest $request, BillingService $billing): JsonResponse

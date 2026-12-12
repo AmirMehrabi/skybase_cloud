@@ -126,6 +126,28 @@ class OneTimeInvoiceTest extends TestCase
         ]))->assertJsonValidationErrors(['items.0.description', 'items.0.quantity', 'items.0.unit_price']);
     }
 
+    public function test_searchable_picker_seeds_scoped_options_and_finds_customer_codes_and_subscriptions(): void
+    {
+        [$tenant, $staff, $customer] = $this->account();
+        [, , $foreignCustomer] = $this->account();
+        $subscription = Subscription::factory()->create([
+            'tenant_id' => $tenant->id,
+            'customer_id' => $customer->id,
+            'plan_id' => Plan::factory()->create(['tenant_id' => $tenant->id])->id,
+        ]);
+
+        $this->actingAs($staff)->get(route('billing.invoices.create'))->assertOk()
+            ->assertViewHas('customerOptions', fn ($options): bool => $options->pluck('id')->all() === [$customer->id])
+            ->assertSee('Search customers')->assertSee('Search subscriptions')
+            ->assertSee('data-options="/billing/invoices/customer-options"', false);
+        $this->getJson(route('billing.invoices.customer-options', ['search' => $customer->customer_code]))
+            ->assertJsonCount(1)->assertJsonPath('0.id', $customer->id);
+        $this->getJson(route('billing.invoices.customer-options', ['search' => $foreignCustomer->customer_code]))
+            ->assertExactJson([]);
+        $this->getJson(route('billing.invoices.customer-options', ['customer_id' => $customer->id]))
+            ->assertJsonCount(1)->assertJsonPath('0.subscription_code', $subscription->subscription_code);
+    }
+
     public function test_billing_access_is_limited_to_the_staff_user_group(): void
     {
         [$tenant, , $customer] = $this->account();

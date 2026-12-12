@@ -3,6 +3,15 @@ function createInvoice() {
         customers: [],
         subscriptions: [],
         search: '',
+        subscriptionSearch: '',
+        selectedCustomer: null,
+        endpoints: {},
+        loadingCustomers: false,
+        loadingSubscriptions: false,
+        customerLookupFailed: false,
+        subscriptionLookupFailed: false,
+        customerRequest: 0,
+        subscriptionRequest: 0,
         errors: [],
         busy: false,
         review: null,
@@ -10,20 +19,18 @@ function createInvoice() {
         form: { customer_id: '', reference_subscription_id: '', due_date: '', notes: '', items: [] },
 
         async init() {
-            this.form.due_date = this.$el.dataset.dueDate;
-            const duplicate = JSON.parse(this.$el.dataset.duplicate || 'null');
-            if (duplicate) {
-                this.customers = [duplicate.customer];
-                this.form.customer_id = String(duplicate.customer.id);
-                this.form.notes = duplicate.notes || '';
-                this.form.items = duplicate.items.map(item => ({ ...item, key: this.nextKey++ }));
-                await this.loadSubscriptions();
-                if (this.subscriptions.some(subscription => subscription.id === duplicate.reference)) {
-                    this.form.reference_subscription_id = String(duplicate.reference);
-                }
+            const { customers, duplicate, dueDate, ...endpoints } = this.$el.dataset;
+            this.endpoints = endpoints;
+            this.customers = JSON.parse(customers || '[]');
+            this.form.due_date = dueDate;
+
+            const source = JSON.parse(duplicate || 'null');
+            if (source) {
+                this.form.notes = source.notes || '';
+                this.form.items = source.items.map(item => ({ ...item, key: this.nextKey++ }));
             }
             if (!this.form.items.length) this.addItem();
-            this.loadCustomers();
+            if (source) await this.chooseCustomer(source.customer, source.reference);
         },
 
         addItem() {
@@ -31,11 +38,16 @@ function createInvoice() {
         },
 
         get customerName() {
-            return this.customers.find(customer => String(customer.id) === String(this.form.customer_id))?.name;
+            return this.selectedCustomer?.name || '';
         },
 
         get subscriptionCode() {
-            return this.subscriptions.find(subscription => String(subscription.id) === String(this.form.reference_subscription_id))?.subscription_code;
+            return this.subscriptions.find(subscription => String(subscription.id) === this.form.reference_subscription_id)?.subscription_code;
+        },
+
+        get filteredSubscriptions() {
+            const search = this.subscriptionSearch.trim().toLowerCase();
+            return this.subscriptions.filter(subscription => subscription.subscription_code.toLowerCase().includes(search));
         },
 
         money(amount) {
@@ -43,57 +55,78 @@ function createInvoice() {
         },
 
         async lookup(params) {
-            const response = await fetch(this.$el.dataset.options + '?' + new URLSearchParams(params), {
-                headers: { Accept: 'application/json' },
-            });
-            if (!response.ok) {
-                throw new Error('Unable to load invoice options. Try again.');
+            const url = new URL(this.endpoints.options, window.location.origin);
+            url.search = new URLSearchParams(params);
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                throw new Error('Invoice lookup failed.');
             }
             return response.json();
         },
 
         async loadCustomers() {
+            const request = ++this.customerRequest;
             const search = this.search;
+            this.loadingCustomers = true;
+            this.customerLookupFailed = false;
             try {
                 const results = await this.lookup({ search });
-                if (search !== this.search) return;
-                const selected = this.customers.find(customer => String(customer.id) === String(this.form.customer_id));
-                this.customers = selected && !results.some(customer => customer.id === selected.id) ? [selected, ...results] : results;
-            } catch (error) {
-                this.errors = [error.message];
+                if (request === this.customerRequest && search === this.search) this.customers = results;
+            } catch {
+                if (request === this.customerRequest) this.customerLookupFailed = true;
+            } finally {
+                if (request === this.customerRequest) this.loadingCustomers = false;
             }
         },
 
-        async loadSubscriptions() {
-            const customer = this.form.customer_id;
+        async chooseCustomer(customer, reference = null) {
+            this.selectedCustomer = customer;
+            this.form.customer_id = String(customer.id);
             this.form.reference_subscription_id = '';
+            this.subscriptionSearch = '';
             this.subscriptions = [];
-            if (!customer) return;
+            await this.loadSubscriptions(reference);
+        },
+
+        async loadSubscriptions(reference = null) {
+            const request = ++this.subscriptionRequest;
+            this.loadingSubscriptions = true;
+            this.subscriptionLookupFailed = false;
             try {
-                const results = await this.lookup({ customer_id: customer });
-                if (customer === this.form.customer_id) this.subscriptions = results;
-            } catch (error) {
-                this.errors = [error.message];
+                const results = await this.lookup({ customer_id: this.form.customer_id });
+                if (request !== this.subscriptionRequest) return;
+                this.subscriptions = results;
+                if (reference !== null && results.some(subscription => String(subscription.id) === String(reference))) {
+                    this.form.reference_subscription_id = String(reference);
+                }
+            } catch {
+                if (request === this.subscriptionRequest) this.subscriptionLookupFailed = true;
+            } finally {
+                if (request === this.subscriptionRequest) this.loadingSubscriptions = false;
             }
         },
 
         async submit() {
             if (this.busy) return;
-            this.busy = true;
             this.errors = [];
+            if (!this.form.customer_id) {
+                this.errors = ['Select a customer before reviewing the invoice.'];
+                return;
+            }
+            this.busy = true;
             const issuing = Boolean(this.review);
             try {
-                const response = await fetch(issuing ? this.$el.dataset.store : this.$el.dataset.review, {
+                const response = await fetch(issuing ? this.endpoints.store : this.endpoints.review, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         Accept: 'application/json',
-                        'X-CSRF-TOKEN': this.$el.dataset.csrf,
+                        'X-CSRF-TOKEN': this.endpoints.csrf,
                     },
                     body: JSON.stringify({
                         ...this.form,
                         items: this.form.items.map(({ description, quantity, unit_price }) => ({ description, quantity, unit_price })),
-                        submission_key: this.$el.dataset.submissionKey,
+                        submission_key: this.endpoints.submissionKey,
                         review_token: this.review?.review_token,
                     }),
                 });
