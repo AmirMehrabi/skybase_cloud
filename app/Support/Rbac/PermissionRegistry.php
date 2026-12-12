@@ -332,6 +332,13 @@ class PermissionRegistry
 
             'billing.dashboard' => 'billing.read',
             'billing.invoices.index' => 'billing.read',
+            'billing.invoices.pdf' => 'billing.read',
+            'billing.invoices.duplicate' => 'billing.write',
+            'billing.invoices.reminder' => 'billing.actions',
+            'billing.invoices.sent' => 'billing.actions',
+            'billing.invoices.exports.csv' => 'billing.read',
+            'billing.invoices.exports.store' => 'billing.read',
+            'billing.invoices.exports.download' => 'billing.read',
             'billing.invoices.show' => 'billing.read',
             'billing.invoices.create' => 'billing.write',
             'billing.invoices.customer-options' => 'billing.write',

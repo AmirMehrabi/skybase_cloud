@@ -3,6 +3,8 @@
 
 @source '../views/layouts/layout.blade.php';
 @source '../views/home.blade.php';
+@source '../views/components/subscription-summary.blade.php';
+@source '../views/components/ui/badge.blade.php';
 @source '../views/features.blade.php';
 @source '../views/pricing.blade.php';
 @source '../views/contact.blade.php';
@@ -56,9 +58,9 @@ h1, .page-title {
 }
 
 .home-title {
-    max-width: 12ch;
-    font-size: clamp(3rem, 6.8vw, 5.25rem);
-    line-height: 1;
+    max-width: 19ch;
+    font-size: clamp(2.35rem, 5vw, 3.75rem);
+    line-height: 1.09;
 }
 
 .action-primary {
@@ -73,6 +75,30 @@ h1, .page-title {
     font-weight: 700;
 }
 
+.demo-choice {
+    border-radius: .75rem;
+    padding: .75rem 1rem;
+    font-size: .9375rem;
+    font-weight: 600;
+    text-align: start;
+    color: var(--color-brand);
+    background-color: #e8eff7;
+}
+
+.demo-choice[aria-pressed="true"] {
+    background-color: var(--color-brand);
+    color: white;
+}
+
+#demo button:enabled {
+    cursor: pointer;
+}
+
+#demo button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
 .action-primary:hover {
     background: var(--color-brand-hover);
 }
@@ -84,54 +110,11 @@ h1, .page-title {
     text-underline-offset: .25em;
 }
 
-.subscriber-art {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    min-height: clamp(20rem, 34vw, 26rem);
-    padding: 2rem;
-    border-radius: 1.75rem;
-    background: #deebf8;
+.founder-letter {
+    background: #fffefa;
+    border: 1px solid #e4e1d9;
+    box-shadow: 0 1px 2px rgb(23 54 93 / 8%), 0 14px 32px -12px rgb(23 54 93 / 18%);
 }
-
-.subscriber-art::before, .subscriber-art::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    width: 75%;
-    aspect-ratio: 1;
-    border: 2rem solid #b4d1ee;
-    border-radius: 50%;
-}
-
-.subscriber-art::before { top: -55%; right: -15%; }
-.subscriber-art::after { bottom: -55%; left: -20%; }
-
-.subscriber-pass {
-    width: min(100%, 19rem);
-    padding: 1.5rem;
-    border-radius: 1.25rem;
-    background: white;
-    transform: rotate(-3deg);
-    box-shadow: .55rem .65rem 0 #93afce;
-}
-
-.pass-avatar {
-    display: grid;
-    place-items: center;
-    width: 2.8rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    color: #17365d;
-    background: #ddeafb;
-    font-size: .9rem;
-}
-
-.task-gallery > article { background: #f6f8fb; }
-.task-gallery > article:nth-child(3n + 1) { background: #edf4fb; }
-.task-gallery > article:nth-child(3n + 2) { background: #eff3f8; }
 
 :where(a, button, summary, input, select, textarea):focus-visible {
     outline: 2px solid var(--color-brand-focus);

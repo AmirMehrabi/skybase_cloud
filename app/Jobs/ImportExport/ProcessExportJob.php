@@ -4,6 +4,7 @@ namespace App\Jobs\ImportExport;
 
 use App\Models\ImportExportRun;
 use App\Models\User;
+use App\Services\InvoiceDocuments;
 use App\Services\TenantContext;
 use App\Support\ImportExport\SpreadsheetImportExportService;
 use Illuminate\Bus\Queueable;
@@ -20,18 +21,22 @@ class ProcessExportJob implements ShouldQueue
 
     public int $timeout = 600;
 
-    public function __construct(public int $runId) {}
+    public function __construct(public int $runId, public ?string $tenantId = null) {}
 
     public function handle(SpreadsheetImportExportService $service): void
     {
-        $run = ImportExportRun::withoutGlobalScopes()->findOrFail($this->runId);
-        $user = User::withoutGlobalScopes()->whereKey($run->user_id)->where('tenant_id', $run->tenant_id)->where('status', 'active')->firstOrFail();
+        $run = ImportExportRun::withoutGlobalScopes()
+            ->when(isset($this->tenantId), fn ($query) => $query->where('tenant_id', $this->tenantId))
+            ->findOrFail($this->runId);
         $guard = Auth::guard('web');
         $previousUser = $guard->hasUser() ? $guard->user() : null;
-        $guard->setUser($user);
         try {
+            $user = User::withoutGlobalScopes()->whereKey($run->user_id)->where('tenant_id', $run->tenant_id)->where('status', 'active')->firstOrFail();
+            $guard->setUser($user);
             $run->markProcessing();
-            app(TenantContext::class)->run($run->tenant_id, fn () => $service->export($run->fresh()));
+            app(TenantContext::class)->run($run->tenant_id, fn () => $run->module === 'invoices'
+                ? app(InvoiceDocuments::class)->export($run->fresh())
+                : $service->export($run->fresh()));
         } catch (Throwable $exception) {
             $run->markFailed('Processing failed. Contact support with the run ID.');
 

@@ -104,4 +104,21 @@ Alpine.data('changelogArchive', () => ({
     },
 }));
 
+Alpine.data('ispDemo', () => ({
+    init() {
+        this.reset();
+    },
+    reset() {
+        this.task = 'subscriber';
+        this.name = 'Morgan Patel';
+        this.plan = 'Home 50';
+        this.router = '';
+        this.created = false;
+        this.paid = false;
+        this.connected = false;
+        this.inspected = false;
+        this.assigned = false;
+    },
+}));
+
 Alpine.start();

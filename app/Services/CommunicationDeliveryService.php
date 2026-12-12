@@ -51,7 +51,7 @@ class CommunicationDeliveryService
         }
         if (($delivery->context['invoice_unpaid'] ?? false) && isset($delivery->context['invoice_id'])) {
             $invoice = Invoice::query()->where('tenant_id', $delivery->tenant_id)->find($delivery->context['invoice_id']);
-            if (! $invoice || in_array($invoice->status, ['paid', 'cancelled', 'void'], true)) {
+            if (! $invoice || ! $invoice->isOutstanding()) {
                 return 'Invoice is paid, cancelled or unavailable.';
             }
         }

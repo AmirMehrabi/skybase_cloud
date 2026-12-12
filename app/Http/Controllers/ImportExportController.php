@@ -184,7 +184,7 @@ class ImportExportController extends Controller
 
     protected function authorizeRun(string $module, ImportExportRun $run): void
     {
-        abort_unless($run->module === $module, 404);
+        abort_unless($run->module === $module && $module !== 'invoices', 404);
         abort_unless((string) $run->tenant_id === (string) auth()->user()?->tenant_id, 403);
     }
 }
