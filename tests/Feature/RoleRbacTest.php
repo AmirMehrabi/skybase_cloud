@@ -52,7 +52,8 @@ class RoleRbacTest extends TestCase
         $response = $this->actingAs($user)->get(route('customers.create'));
 
         $response->assertForbidden();
-        $response->assertSee(PermissionRegistry::DENIED_MESSAGE);
+        $response->assertSee('Access denied');
+        $response->assertSee('You do not have permission to open this page.');
     }
 
     public function test_user_without_permission_gets_english_json_denial(): void
