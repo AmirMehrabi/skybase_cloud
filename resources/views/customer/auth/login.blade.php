@@ -19,7 +19,7 @@
         @if (config('app.cloud.enabled'))
             <div>
                 <label for="tenant" class="mb-1 block text-sm font-medium text-slate-700">Tenant code</label>
-                <input id="tenant" name="tenant" type="text" value="{{ old('tenant') }}" required autofocus class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#0d2f35] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                <input id="tenant" name="tenant" type="text" value="{{ old('tenant') }}" required autofocus class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-focus/30">
                 @error('tenant')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                 @enderror
@@ -28,7 +28,7 @@
 
         <div>
             <label for="email" class="mb-1 block text-sm font-medium text-slate-700">Email address</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}" required @if (! config('app.cloud.enabled')) autofocus @endif class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#0d2f35] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            <input id="email" name="email" type="email" value="{{ old('email') }}" required @if (! config('app.cloud.enabled')) autofocus @endif class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-focus/30">
             @error('email')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
@@ -36,15 +36,15 @@
 
         <div>
             <label for="password" class="mb-1 block text-sm font-medium text-slate-700">Password</label>
-            <input id="password" name="password" type="password" required class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#0d2f35] focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            <input id="password" name="password" type="password" required class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-focus/30">
         </div>
 
         <label class="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300 text-[#0d2f35] focus:ring-emerald-500/30">
+            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand-focus/30">
             Remember me
         </label>
 
-        <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0d2f35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#123f3d]">
+        <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
             Sign in
         </button>
     </form>

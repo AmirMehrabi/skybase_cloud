@@ -35,8 +35,7 @@ class SeoLandingPagesTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Run your ISP.');
-        $response->assertSee('Not your software.');
+        $response->assertSee('Your ISP, in one place.');
         $response->assertSee('ISP & WISP CRM Software for MikroTik Networks | SkyBase');
         $response->assertSee('<link rel="canonical" href="'.route('home').'">', false);
         $response->assertSee(route('seo.wisp-management-software', absolute: false));
@@ -98,23 +97,20 @@ class SeoLandingPagesTest extends TestCase
         $this->assertStringContainsString('Sitemap: https://skybase.app/sitemap.xml', $robots);
     }
 
-    public function test_product_pages_show_redacted_local_screenshots(): void
+    public function test_product_pages_use_the_brand_image_without_product_screenshots(): void
     {
         foreach ([
-            'seo.wisp-crm' => 'customer',
-            'seo.isp-crm' => 'customer',
-            'seo.isp-billing-software' => 'billing',
-            'seo.mikrotik-isp-software' => 'subscription',
-            'seo.wisp-management-software' => 'dashboard',
-        ] as $routeName => $image) {
+            'seo.wisp-crm',
+            'seo.isp-crm',
+            'seo.isp-billing-software',
+            'seo.mikrotik-isp-software',
+            'seo.wisp-management-software',
+        ] as $routeName) {
             $response = $this->get(route($routeName));
 
             $response->assertOk();
-            $response->assertSee(asset('images/product/'.$image.'.webp'), false);
-            $response->assertSee('Private details have been redacted.');
-            $response->assertSee('width="905" height="605"', false);
-            $dimensions = getimagesize(public_path('images/product/'.$image.'.webp'));
-            $this->assertSame([905, 605], [$dimensions[0], $dimensions[1]]);
+            $response->assertDontSee('images/product/', false);
+            $response->assertSee(asset('assets/images/logo/logo-black-big.png'), false);
         }
     }
 

@@ -372,23 +372,10 @@ class PagesController extends Controller
                 'faqs' => [
                     ['question' => 'Is RADIUS itself an ISP billing system?', 'answer' => 'RADIUS handles network authentication, authorization, and accounting. A billing application handles commercial records such as plans, invoices, and payments. The integration needs to keep service decisions consistent with those records.'],
                     ['question' => 'Does every disconnected session mean the customer is overdue?', 'answer' => 'No. A connection can fail for many reasons. Check billing status alongside subscription state, router health, and authentication information before deciding what to do.'],
-                    ['question' => 'Where can I see the SkyBase billing workflow?', 'answer' => 'The ISP billing page shows the invoice workspace. A guided setup lets us check your billing rules and MikroTik requirements together.'],
+                    ['question' => 'Where can I see the SkyBase billing workflow?', 'answer' => 'The ISP billing page explains how to track recurring invoices and payments. A guided setup lets us check your billing rules and MikroTik requirements together.'],
                 ],
             ],
         ];
-
-        $screenshots = [
-            'wisp-management-software' => ['dashboard', 'Start the day with the work that needs attention.', 'The dashboard brings service status and operational follow-up into view.'],
-            'wisp-crm' => ['customer', 'Answer the question while the customer is still on the phone.', 'The customer workspace keeps service access, invoices, payments, tickets, and notes within reach.'],
-            'isp-crm' => ['customer', 'Give the next person a useful place to start.', 'A shared customer workspace connects the account to its services and history.'],
-            'isp-billing-software' => ['billing', 'See which invoices need a closer look.', 'Filter invoices by status and date, then open the account behind the balance.'],
-            'mikrotik-isp-software' => ['subscription', 'The service has a home of its own.', 'Subscription controls keep the plan, billing settings, and IP assignment together.'],
-        ];
-
-        if (isset($screenshots[$slug])) {
-            [$image, $heading, $caption] = $screenshots[$slug];
-            $pages[$slug]['screenshot'] = compact('image', 'heading', 'caption');
-        }
 
         return view('seo.show', [
             'page' => $pages[$slug],

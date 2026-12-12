@@ -26,11 +26,11 @@
 
 @section('content')
 <div class="space-y-6">
-    <section class="overflow-hidden rounded-[22px] border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-sky-900 text-white shadow-sm sm:rounded-[28px]">
+    <section class="overflow-hidden rounded-[22px] border border-slate-200 bg-[var(--workspace-primary)] text-white shadow-sm sm:rounded-[28px]">
         <div class="grid gap-5 px-4 py-4 sm:px-5 sm:py-5 md:gap-6 md:px-6 md:py-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] lg:items-end lg:gap-8 lg:px-8 lg:py-7">
             <div class="space-y-4 md:space-y-5">
                 <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <span class="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-sky-100 ring-1 ring-inset ring-white/15">
+                    <span class="inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-blue-100 ring-1 ring-inset ring-white/15">
                         Tenant dashboard
                     </span>
                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset {{ $toneClasses[$dashboard['tenant']['status'] === 'active' ? 'emerald' : 'amber'] ?? $toneClasses['emerald'] }}">
@@ -45,7 +45,7 @@
 
                 <div class="space-y-2 sm:space-y-3">
                     <div>
-                        <p class="text-sm font-medium text-sky-100/80">Welcome back</p>
+                        <p class="text-sm font-medium text-blue-100/80">Welcome back</p>
                         <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{{ $dashboard['tenant']['name'] }}</h1>
                     </div>
                     {{-- <p class="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">

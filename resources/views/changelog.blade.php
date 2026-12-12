@@ -6,7 +6,7 @@
 @section('og_title', 'SkyBase Cloud Changelog')
 @section('og_description', 'Release notes and product updates for SkyBase Cloud.')
 @section('og_url', url('/changelog'))
-@section('body_class', 'bg-[#fffdf8] text-[#17211f]')
+@section('body_class', 'bg-paper text-ink')
 
 @php
     $releases = [
@@ -512,13 +512,13 @@
     @endphp
 
     <main x-data="changelogArchive">
-        <header class="border-b border-[#17211f]/10 bg-[#f7f3ea]">
+        <header class="border-b border-[#17211f]/10 bg-paper">
             <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
-                <p class="text-sm font-semibold uppercase tracking-[0.16em] text-[#145a5a]">Product updates</p>
+                <p class="text-sm font-semibold uppercase tracking-[0.16em] text-accent">Product updates</p>
                 <h1 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What’s new in SkyBase</h1>
-                <p class="mt-4 text-base leading-7 text-[#52605d]">A better start. Easier daily work. See what’s changed for you.</p>
-                <p class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#52605d]">
-                    <span class="font-semibold text-[#145a5a]">Current version {{ $latest['version'] }}</span>
+                <p class="mt-4 text-base leading-7 text-muted">A better start. Easier daily work. See what’s changed for you.</p>
+                <p class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
+                    <span class="font-semibold text-accent">Current version {{ $latest['version'] }}</span>
                     <span>Updated <time datetime="{{ date('Y-m-d', strtotime($latest['date'])) }}">{{ $latest['date'] }}</time></span>
                 </p>
             </div>
@@ -527,20 +527,20 @@
         <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-12">
             <article id="v{{ str_replace('.', '-', $latest['version']) }}" class="scroll-mt-28">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-[#145a5a]">Latest release · v{{ $latest['version'] }}</p>
-                    <a href="#v{{ str_replace('.', '-', $latest['version']) }}" aria-label="Permanent link to version {{ $latest['version'] }}" class="rounded px-2 py-2 text-sm text-[#52605d] underline underline-offset-4 hover:text-[#145a5a] focus:outline-none focus:ring-2 focus:ring-[#145a5a]">Release link</a>
+                    <p class="text-sm font-semibold text-accent">Latest release · v{{ $latest['version'] }}</p>
+                    <a href="#v{{ str_replace('.', '-', $latest['version']) }}" aria-label="Permanent link to version {{ $latest['version'] }}" class="rounded px-2 py-2 text-sm text-muted underline underline-offset-4 hover:text-accent focus:outline-none focus:ring-2 focus:ring-brand-focus">Release link</a>
                 </div>
                 <h2 class="mt-3 text-3xl font-bold tracking-tight">{{ $latest['title'] }}</h2>
-                <p class="mt-4 max-w-2xl text-base leading-7 text-[#52605d]">{{ preg_split('/(?<=[.!?])\s+/', $latest['summary'])[0] }}</p>
+                <p class="mt-4 max-w-2xl text-base leading-7 text-muted">{{ preg_split('/(?<=[.!?])\s+/', $latest['summary'])[0] }}</p>
 
                 <div class="mt-8 divide-y divide-[#17211f]/10">
                     @foreach($latest['highlights'] ?? [] as $highlight)
                         <section class="grid gap-2 py-5 sm:grid-cols-[0.9fr_1.1fr] sm:gap-8">
                             <h3 class="text-lg font-bold">{{ $highlight['title'] }}</h3>
                             <div>
-                                <p class="text-sm leading-7 text-[#52605d]">{{ $highlight['copy'] }}</p>
+                                <p class="text-sm leading-7 text-muted">{{ $highlight['copy'] }}</p>
                                 @if(isset($highlight['route']))
-                                    <a href="{{ route($highlight['route']) }}" class="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#145a5a] underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-[#145a5a]">{{ $highlight['link'] }} <span aria-hidden="true">→</span></a>
+                                    <a href="{{ route($highlight['route']) }}" class="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-brand-focus">{{ $highlight['link'] }} <span aria-hidden="true">→</span></a>
                                 @endif
                             </div>
                         </section>
@@ -548,7 +548,7 @@
                 </div>
 
                 <details class="mt-5 rounded-xl border border-[#17211f]/15 bg-white p-5 sm:p-6">
-                    <summary class="cursor-pointer rounded py-1 font-semibold text-[#145a5a] focus:outline-none focus:ring-2 focus:ring-[#145a5a]">View all changes in v{{ $latest['version'] }}</summary>
+                    <summary class="cursor-pointer rounded py-1 font-semibold text-accent focus:outline-none focus:ring-2 focus:ring-brand-focus">View all changes in v{{ $latest['version'] }}</summary>
                     <div class="mt-5"><x-release-notes :sections="$latest['sections']" /></div>
                 </details>
             </article>
@@ -557,13 +557,13 @@
                 <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                         <h2 id="archive-heading" class="text-2xl font-bold tracking-tight">Earlier updates</h2>
-                        <p class="mt-2 text-sm leading-6 text-[#52605d]">Open a release to read the full notes.</p>
+                        <p class="mt-2 text-sm leading-6 text-muted">Open a release to read the full notes.</p>
                     </div>
                     <div x-cloak class="w-full sm:w-40">
                         <x-ui.input.select name="release_year" label="Year" :options="$years" placeholder="All years" x-model="year" x-on:change="visibleCount = 5" />
                     </div>
                 </div>
-                <p x-cloak aria-live="polite" aria-atomic="true" class="mt-5 text-xs text-[#52605d]" x-text="'Showing ' + visibleIds.length + ' of ' + matchingRows.length + ' earlier releases'"></p>
+                <p x-cloak aria-live="polite" aria-atomic="true" class="mt-5 text-xs text-muted" x-text="'Showing ' + visibleIds.length + ' of ' + matchingRows.length + ' earlier releases'"></p>
 
                 <div class="mt-4 divide-y divide-[#17211f]/10">
                     @foreach($archive as $release)
@@ -572,22 +572,22 @@
                             $releaseYear = date('Y', strtotime($release['date']));
                         @endphp
                         <article id="{{ $releaseId }}" data-release-year="{{ $releaseYear }}" x-show="visibleIds.includes('{{ $releaseId }}')" class="scroll-mt-28 py-5">
-                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52605d]">
-                                <p class="flex items-center gap-3"><span class="font-bold text-[#145a5a]">v{{ $release['version'] }}</span> <time datetime="{{ date('Y-m-d', strtotime($release['date'])) }}">{{ $release['date'] }}</time></p>
-                                <a href="#{{ $releaseId }}" aria-label="Permanent link to version {{ $release['version'] }}" class="rounded px-2 py-2 underline underline-offset-4 hover:text-[#145a5a] focus:outline-none focus:ring-2 focus:ring-[#145a5a]">Release link</a>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                                <p class="flex items-center gap-3"><span class="font-bold text-accent">v{{ $release['version'] }}</span> <time datetime="{{ date('Y-m-d', strtotime($release['date'])) }}">{{ $release['date'] }}</time></p>
+                                <a href="#{{ $releaseId }}" aria-label="Permanent link to version {{ $release['version'] }}" class="rounded px-2 py-2 underline underline-offset-4 hover:text-accent focus:outline-none focus:ring-2 focus:ring-brand-focus">Release link</a>
                             </div>
                             <details class="mt-1">
-                                <summary class="cursor-pointer rounded py-2 focus:outline-none focus:ring-2 focus:ring-[#145a5a]">
+                                <summary class="cursor-pointer rounded py-2 focus:outline-none focus:ring-2 focus:ring-brand-focus">
                                     <h3 class="inline text-lg font-bold">{{ $release['title'] }}</h3>
-                                    <span class="mt-2 block text-sm font-normal leading-7 text-[#52605d]">{{ preg_split('/(?<=[.!?])\s+/', $release['summary'])[0] }}</span>
+                                    <span class="mt-2 block text-sm font-normal leading-7 text-muted">{{ preg_split('/(?<=[.!?])\s+/', $release['summary'])[0] }}</span>
                                 </summary>
                                 <div class="mt-4"><x-release-notes :sections="$release['sections']" /></div>
                             </details>
                         </article>
                     @endforeach
                 </div>
-                <button x-cloak x-show="visibleCount < matchingRows.length" x-on:click="visibleCount += 5" type="button" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#145a5a]/30 px-5 py-3 text-sm font-semibold text-[#145a5a] hover:bg-[#f7f3ea] focus:outline-none focus:ring-2 focus:ring-[#145a5a] focus:ring-offset-2">Load older updates</button>
-                <noscript><p class="mt-5 text-sm text-[#52605d]">All releases are listed above. Open any release to read its notes.</p></noscript>
+                <button x-cloak x-show="visibleCount < matchingRows.length" x-on:click="visibleCount += 5" type="button" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-focus/30 px-5 py-3 text-sm font-semibold text-accent hover:bg-paper focus:outline-none focus:ring-2 focus:ring-brand-focus focus:ring-offset-2">Load older updates</button>
+                <noscript><p class="mt-5 text-sm text-muted">All releases are listed above. Open any release to read its notes.</p></noscript>
             </section>
         </div>
     </main>

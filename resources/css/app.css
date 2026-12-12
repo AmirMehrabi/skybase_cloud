@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './brand.css';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
@@ -6,4 +7,85 @@
 @source '../**/*.js';
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+@font-face {
+    font-family: Manrope;
+    src: url('./fonts/manrope-latin.woff2') format('woff2');
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+.admin-workspace {
+    --workspace-primary: var(--color-brand);
+    --workspace-line: #dce3eb;
+    --workspace-tint: #eff6ff;
+    --color-gray-50: #f7f9fc;
+    --color-gray-100: #edf1f6;
+    --color-gray-200: #dce3eb;
+    --color-gray-900: #192536;
+    --color-slate-50: #f7f9fc;
+    --color-slate-100: #edf1f6;
+    --color-slate-200: #dce3eb;
+    --color-slate-950: #142033;
+    --color-teal-50: #eff6ff;
+    --color-teal-100: #dbeafe;
+    --color-teal-700: #285589;
+    --color-teal-800: #204873;
+    --color-teal-900: #17365d;
+    font-family: Manrope, system-ui, sans-serif;
+}
+
+.admin-workspace h1 {
+    letter-spacing: -.035em;
+    font-weight: 700;
+}
+
+.admin-workspace .workspace-button,
+.admin-workspace :is(a, button):is(.bg-blue-600, .bg-teal-900, .bg-\[\#0d2f35\]) {
+    border-radius: 999px;
+}
+
+.admin-workspace :is(.workspace-button-brand, .workspace-button-primary),
+.admin-workspace :is(a, button):is(.bg-blue-600, .bg-teal-900, .bg-\[\#0d2f35\]) {
+    background-color: var(--workspace-primary);
+    color: white;
+}
+
+.admin-workspace :is(.workspace-button-brand, .workspace-button-primary, a.bg-blue-600, button.bg-blue-600):hover {
+    background-color: #244d79;
+}
+
+.admin-workspace .workspace-card {
+    border-color: var(--workspace-line);
+    box-shadow: 0 2px 8px rgb(34 22 40 / 4%);
+}
+
+.admin-workspace thead {
+    background-color: #f1f5f9;
+}
+
+.admin-workspace thead th {
+    letter-spacing: .025em;
+    text-transform: none;
+}
+
+.admin-workspace tbody tr:hover {
+    background-color: var(--workspace-tint);
+}
+
+.admin-workspace :is(input:not([type]), input[type=text], input[type=email], input[type=search], input[type=number], input[type=password], textarea, select) {
+    border-radius: .75rem;
+}
+
+.admin-workspace :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #2563aa;
+    outline-offset: 2px;
+}
+
+.auth-workspace {
+    font-family: Manrope, system-ui, sans-serif;
+    --color-teal-700: var(--color-brand);
+    --color-blue-600: var(--color-brand);
+    --color-blue-700: var(--color-brand-hover);
+    --color-emerald-600: var(--color-brand-focus);
 }

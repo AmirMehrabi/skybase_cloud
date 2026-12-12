@@ -59,7 +59,7 @@ class AlternativePagesTest extends TestCase
             $response->assertSee('This comparison is written by SkyBase.');
             $response->assertSee(route('guides.isp-software-migration'), false);
             $response->assertSee('<link rel="canonical" href="'.route('alternatives.'.$competitor).'">', false);
-            $response->assertSee('images/product/customer.webp', false);
+            $response->assertDontSee('images/product/', false);
         }
     }
 

@@ -63,7 +63,7 @@
                 required
                 minlength="8"
                 x-model="password"
-                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-focus"
                 placeholder="••••••••"
             >
             <p class="text-xs text-slate-500">Must be at least 8 characters</p>
@@ -78,7 +78,7 @@
                 required
                 minlength="8"
                 x-model="passwordConfirmation"
-                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-focus"
                 placeholder="••••••••"
             >
         </div>
@@ -146,7 +146,7 @@
         <button
             type="submit"
             :disabled="loading"
-            class="mt-6 w-full rounded-full bg-[#f5c542] px-4 py-3 font-bold text-slate-950 transition hover:bg-[#ffd95d] focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            class="mt-6 w-full rounded-full bg-brand px-4 py-3 font-bold text-white transition hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand-focus focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
             <span x-show="!loading">Create Free Account</span>
             <span x-show="loading" x-cloak>
@@ -159,7 +159,7 @@
     <div class="mt-6 text-center">
         <p class="text-slate-600">
             Already have an account?
-            <a href="{{ route('auth.login') }}" class="font-semibold text-teal-700 transition hover:text-teal-800">Sign in</a>
+            <a href="{{ route('auth.login') }}" class="font-semibold text-brand transition hover:text-brand-hover">Sign in</a>
         </p>
     </div>
 </div>
