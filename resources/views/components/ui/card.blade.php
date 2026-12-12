@@ -5,7 +5,7 @@
     'class' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'bg-white rounded-2xl shadow-sm border border-gray-200 ' . $padding . ' ' . $class]) }}>
+<div {{ $attributes->merge(['class' => 'workspace-card bg-white rounded-2xl shadow-sm border border-gray-200 ' . $padding . ' ' . $class]) }}>
     @if($title || $subtitle)
         <div class="mb-4">
             @if($title)

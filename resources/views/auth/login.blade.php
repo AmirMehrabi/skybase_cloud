@@ -40,7 +40,7 @@
                     name="password"
                     required
                     x-model="password"
-                    class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-10 pr-12 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-10 pr-12 text-slate-950 placeholder-slate-500 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-focus"
                     placeholder="••••••••"
                 >
                 <button type="button" @click="$el.previousElementSibling.type = $el.previousElementSibling.type === 'password' ? 'text' : 'password'" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 transition hover:text-slate-700">
@@ -52,11 +52,11 @@
         <!-- Remember Me -->
         <div class="flex items-center justify-between mb-6">
             <label class="flex items-center">
-                <input type="checkbox" name="remember" x-model="remember" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600">
+                <input type="checkbox" name="remember" x-model="remember" class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-brand-focus">
                 <span class="ml-2 text-sm text-slate-700">Remember me</span>
             </label>
             @if(false)
-            <a href="#" class="text-sm text-teal-700 transition hover:text-teal-800">Forgot password?</a>
+            <a href="#" class="text-sm text-brand transition hover:text-brand-hover">Forgot password?</a>
             @endif
         </div>
 
@@ -64,7 +64,7 @@
         <button
             type="submit"
             :disabled="loading"
-            class="w-full rounded-full bg-[#f5c542] px-4 py-3 font-bold text-slate-950 transition hover:bg-[#ffd95d] focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            class="w-full rounded-full bg-brand px-4 py-3 font-bold text-white transition hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand-focus focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
             <span x-show="!loading">Sign In</span>
             <span x-show="loading" x-cloak>
@@ -80,7 +80,7 @@
     <div class="mt-6 text-center">
         <p class="text-slate-600">
             New to SkyBase?
-            <a href="{{ route('auth.register') }}" class="font-semibold text-teal-700 transition hover:text-teal-800">Try it yourself</a>
+            <a href="{{ route('auth.register') }}" class="font-semibold text-brand transition hover:text-brand-hover">Try it yourself</a>
         </p>
     </div>        
     @endif

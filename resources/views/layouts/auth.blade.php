@@ -11,13 +11,13 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="bg-[#f6f1e8] text-slate-950">
+<body class="auth-workspace bg-slate-50 text-slate-950">
     <div class="flex min-h-screen items-center justify-center px-4 py-12">
         <div class="max-w-md w-full space-y-8">
             <!-- Logo -->
             <div class="text-center">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-3">
-                    {{-- <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0d2f35] shadow-[0_16px_36px_rgba(13,47,53,0.22)]">
+                    {{-- <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand shadow-[0_16px_36px_rgba(13,47,53,0.22)]">
                         <i class="fas fa-cloud text-xl text-[#f5c542]"></i>
                     </div> --}}
                     <span class="text-2xl font-bold text-slate-950">{{ config('app.name') }}</span>

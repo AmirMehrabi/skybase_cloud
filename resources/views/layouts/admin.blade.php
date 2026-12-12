@@ -120,28 +120,26 @@
         
         @stack('styles')
     </head>
-<body class="bg-[#f6f1e8] text-slate-950" style="direction: {{ $direction }};">
+<body class="admin-workspace bg-[#f7f9fc] text-slate-950 antialiased" style="direction: {{ $direction }};">
     <!-- Mobile Sidebar Overlay -->
     <div id="sidebar-overlay" class="fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden"></div>
     
     <!-- Fixed Sidebar -->
-    <aside id="sidebar" class="fixed top-0 {{ $isRtl ? 'right-0' : 'left-0' }} z-50 w-64 h-screen overflow-hidden bg-[#0d2f35] text-white shadow-[0_35px_90px_rgba(13,47,53,0.28)] transform {{ $isRtl ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0' }} transition-transform duration-300">
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_20%_15%,rgba(34,197,94,0.24),transparent_28%),radial-gradient(circle_at_80%_10%,rgba(245,158,11,0.18),transparent_30%),linear-gradient(135deg,#09252b_0%,#0d2f35_48%,#123f3d_100%)]"></div>
-        <div class="absolute left-1/2 top-0 -z-10 h-72 w-72 -translate-x-1/2 rounded-full border border-white/10 bg-white/[0.03] blur-3xl"></div>
+    <aside id="sidebar" class="fixed top-0 {{ $isRtl ? 'right-0' : 'left-0' }} z-50 w-64 h-screen overflow-hidden border-e border-[#dce3eb] bg-white text-slate-950 transform {{ $isRtl ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0' }} transition-transform duration-300">
         <div class="h-full flex flex-col">
             <!-- Logo -->
-            <div class="h-[60px] flex items-center px-6 bg-white/[0.03] backdrop-blur-xl">
-                <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3 text-white">
+            <div class="h-[60px] flex items-center px-6 border-b border-[#dce3eb]">
+                <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3 text-slate-950">
                     @if($hasCustomNavbarLogo)
                         <img src="{{ $navbarLogoUrl }}" class="max-h-9 max-w-14 shrink-0 object-contain py-2" alt="{{ $brandName }} logo">
                     @else
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                            <img src="{{ $navbarLogoUrl }}" class="max-w-6 brightness-0 invert" alt="{{ $brandName }} logo mark">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50">
+                            <img src="{{ $navbarLogoUrl }}" class="max-w-6" alt="{{ $brandName }} logo mark">
                         </span>
                     @endif
                     <span class="min-w-0 leading-tight">
                         <span class="block truncate text-base font-bold tracking-tight">{{ $brandName }}</span>
-                        <span class="block truncate text-[10px] font-bold tracking-[0.08em] text-emerald-100/80">{{ $brandTagline }}</span>
+                        <span class="block truncate text-[10px] font-bold tracking-[0.08em] text-slate-500">{{ $brandTagline }}</span>
                     </span>
                 </a>
             </div>
@@ -156,10 +154,10 @@
     <!-- Main Content Area -->
     <div id="main-content-wrapper" class="{{ $isRtl ? 'pr-0 lg:pr-64' : 'pl-0 lg:pl-64' }}">
         <!-- Top Navigation Bar -->
-        <header class="fixed top-0 h-[60px] bg-[#fffaf0]/90 border-b border-slate-900/10 shadow-sm backdrop-blur-xl z-30 {{ $isRtl ? 'right-0 left-0 lg:right-64' : 'right-0 left-0 lg:left-64' }}">
+        <header class="fixed top-0 h-[60px] bg-white border-b border-[#dce3eb] z-30 {{ $isRtl ? 'right-0 left-0 lg:right-64' : 'right-0 left-0 lg:left-64' }}">
             <div class="h-full flex items-center justify-between px-6">
                 <!-- Mobile Menu Button -->
-                <button id="mobile-menu-button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-[#fbf7ed] hover:text-slate-950">
+                <button aria-label="Toggle navigation" id="mobile-menu-button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-blue-50 hover:text-slate-950">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
@@ -233,8 +231,8 @@
                     
                     <!-- User Menu -->
                     <div class="relative">
-                        <button id="user-menu-button" class="flex items-center gap-2 p-2 rounded-lg text-slate-700 hover:bg-[#fbf7ed] ">
-                            <div class="w-8 h-8 rounded-full bg-[#0d2f35] flex items-center justify-center text-white text-sm font-medium shadow-[0_10px_24px_rgba(13,47,53,0.18)]">
+                        <button id="user-menu-button" class="flex items-center gap-2 p-2 rounded-lg text-slate-700 hover:bg-blue-50 ">
+                            <div class="w-8 h-8 rounded-full bg-[var(--workspace-primary)] flex items-center justify-center text-white text-sm font-medium shadow-[0_10px_24px_rgba(13,47,53,0.18)]">
                                 @yield('user_initials', strtoupper(substr($user->name ?? 'A', 0, 2)))
                             </div>
                             <svg class="w-4 h-4 text-slate-500 hidden md:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,14 +248,14 @@
                                     <p class="truncate text-xs text-slate-500">{{ $user->email }}</p>
                                 </div>
                             @endif
-                            <a href="{{ route('profile.index') }}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-[#fbf7ed]">Profile</a>
-                            <a href="{{ route('mfa.setup') }}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-[#fbf7ed]">Account Security</a>
+                            <a href="{{ route('profile.index') }}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50">Profile</a>
+                            <a href="{{ route('mfa.setup') }}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-blue-50">Account Security</a>
                             <div class="border-t border-slate-900/10 my-1"></div>
                             <form method="POST" action="{{ route('auth.logout') }}">
                                 @csrf
-                                <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-[#fbf7ed]">Sign Out</button>
+                                <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-blue-50">Sign Out</button>
                                 @if (session('government_sso.web'))
-                                    <button type="submit" name="government_logout" value="1" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-[#fbf7ed]">Sign out of SkyBase and Government SSO</button>
+                                    <button type="submit" name="government_logout" value="1" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-blue-50">Sign out of SkyBase and Government SSO</button>
                                 @endif
                             </form>
                         </div>
@@ -432,7 +430,7 @@
                 } else {
                     noRecentSearches.classList.add('hidden');
                     recentSearchesList.innerHTML = recent.map((query, index) => `
-                        <button type="button" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-[#fbf7ed] focus:bg-[#fbf7ed] focus:outline-none recent-search-item" data-query="${escapeHtml(query)}" data-index="${index}">
+                        <button type="button" class="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none recent-search-item" data-query="${escapeHtml(query)}" data-index="${index}">
                             <div class="flex items-center gap-2">
                                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -572,7 +570,7 @@
                             .join('');
 
                         return `
-                            <a href="${escapeHtml(item.url)}" class="block px-4 py-3 hover:bg-[#fbf7ed] focus:bg-[#fbf7ed] focus:outline-none search-result-item" data-index="${resultIndex}">
+                            <a href="${escapeHtml(item.url)}" class="block px-4 py-3 hover:bg-blue-50 focus:bg-blue-50 focus:outline-none search-result-item" data-index="${resultIndex}">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0 flex-1">
                                         <div class="text-[11px] uppercase tracking-wide text-slate-500 mb-1">${escapeHtml(module.label)}</div>
@@ -587,7 +585,7 @@
 
                     return `
                         <div class="border-b border-slate-900/10 last:border-b-0">
-                            <div class="px-4 py-2 bg-[#fbf7ed]">
+                            <div class="px-4 py-2 bg-blue-50">
                                 <span class="text-xs font-semibold text-slate-700 uppercase">${escapeHtml(module.label)}</span>
                             </div>
                             <div class="py-1">${rows}</div>
@@ -667,10 +665,10 @@
             function updateSelection(items) {
                 items.forEach((item, index) => {
                     if (index === selectedIndex) {
-                        item.classList.add('bg-[#fbf7ed]');
+                        item.classList.add('bg-blue-50');
                         item.focus();
                     } else {
-                        item.classList.remove('bg-[#fbf7ed]');
+                        item.classList.remove('bg-blue-50');
                     }
                 });
             }

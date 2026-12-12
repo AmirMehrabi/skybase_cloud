@@ -14,7 +14,7 @@
 
         <form method="POST" action="{{ route('verification.send') }}" class="mt-6">
             @csrf
-            <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-[#0d2f35] px-5 py-3 font-semibold text-white transition hover:bg-[#145a5a] focus:outline-none focus:ring-2 focus:ring-[#145a5a] focus:ring-offset-2 motion-reduce:transition-none">Send a new verification link</button>
+            <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-brand px-5 py-3 font-semibold text-white transition hover:bg-brand-focus focus:outline-none focus:ring-2 focus:ring-brand-focus focus:ring-offset-2 motion-reduce:transition-none">Send a new verification link</button>
         </form>
 
         <form method="POST" action="{{ route('auth.logout') }}" class="mt-3">

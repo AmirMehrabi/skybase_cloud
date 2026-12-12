@@ -11,21 +11,16 @@ class MarketingTrustContentTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('Run your ISP.');
-        $response->assertSee('Not your software.');
-        $response->assertSee('For small and growing MikroTik ISPs');
+        $response->assertSee('Example subscriber');
         $response->assertSee('Free forever');
-        $response->assertSee(asset('images/product/customer.webp'), false);
-        $response->assertSee(asset('images/product/billing.webp'), false);
-        $response->assertSee('Private details have been redacted.');
+        $response->assertDontSee('images/product/', false);
         $response->assertSee('A note from the founder');
         $response->assertSee('Abbie Barlowe');
         $response->assertSee('Ultech Solutions');
-        $response->assertSee('Customer management, billing, and network operations for ISPs');
-        $response->assertSee('Try SkyBase');
+        $response->assertSee('What do you need to do?');
+        $response->assertSee('Start my 14-day trial');
         $response->assertSee('href="'.route('auth.register').'"', false);
-        $response->assertSee('14-day trial. No credit card required. Free plan available for up to 40 subscribers.');
-        $response->assertSee('Explore on your own, or let us help you get started.');
+        $response->assertSee('No credit card required. Free for up to 40 subscribers.');
         $response->assertSee('Book a guided setup');
         $response->assertSee('Book my guided setup');
         $response->assertDontSee('Illustrative workspace');

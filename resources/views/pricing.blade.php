@@ -6,28 +6,12 @@
 @section('og_title', 'SkyBase Pricing | Cloud & On-Premise ISP Management Platform')
 @section('og_description', 'Explore SkyBase pricing for ISP management software. Start free with our cloud platform or deploy on-premise for full infrastructure control.')
 @section('og_url', url('/pricing'))
-@section('body_class', 'bg-[#f6f1e8] text-slate-950')
+@section('body_class', 'bg-paper text-slate-950')
 
 @section('content')
 <div x-data="demoRequestModal()">
 <!-- Hero Section -->
-    <section class="relative isolate overflow-hidden bg-[#0d2f35] py-16 text-white sm:py-20">
-        <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_18%_20%,rgba(34,197,94,0.26),transparent_28%),radial-gradient(circle_at_85%_10%,rgba(245,197,66,0.22),transparent_30%),linear-gradient(135deg,#09252b_0%,#0d2f35_52%,#123f3d_100%)]"></div>
-        <div class="mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="max-w-4xl mx-auto text-center">
-                <p class="mb-4 text-sm font-bold uppercase tracking-[0.24em] text-[#f5c542]">Simple cloud pricing</p>
-                <h1 class="text-4xl sm:text-5xl font-bold text-white leading-tight mb-6">
-                    SkyBase Pricing
-                </h1>
-                <p class="text-xl text-teal-50/85 mb-4 leading-relaxed">
-                    Flexible pricing for ISPs of every size. Start free and scale as your subscriber base grows.
-                </p>
-                <p class="text-lg text-teal-50/70">
-                    Choose between our fully managed Cloud platform or self-hosted On-Premise deployment.
-                </p>
-            </div>
-        </div>
-    </section>
+    <x-marketing-heading title="Plans and pricing" intro="The cloud plan is free for up to 40 subscribers. Use your subscriber count to find a plan, or compare the cloud and self-hosted options below." />
 
     <!-- Interactive Subscriber Slider Section -->
     <section class="py-16 bg-white" x-data="pricingCalculator()">
@@ -47,7 +31,7 @@
                             min="10"
                             max="5000"
                             step="10"
-                            class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-brand"
                         >
                     </div>
                     <div class="text-center mt-4">
@@ -57,12 +41,12 @@
                 </div>
 
                 <!-- Dynamic Pricing Display -->
-                <div class="bg-gradient-to-br from-[#fbf7ed] to-white border border-emerald-200 rounded-2xl p-8 text-center">
+                <div class="bg-paper border border-emerald-200 rounded-xl p-8 text-center">
                     <div class="mb-4">
-                        <span class="inline-block px-4 py-1 bg-[#0d2f35] text-white rounded-full text-sm font-semibold">Recommended Plan</span>
+                        <span class="inline-block px-4 py-1 bg-brand text-white rounded-full text-sm font-semibold">Recommended Plan</span>
                     </div>
                     <h3 class="text-2xl font-bold text-slate-950 mb-2" x-text="selectedPlan.name"></h3>
-                    <div class="text-5xl font-bold text-teal-700 mb-2">
+                    <div class="text-5xl font-bold text-accent mb-2">
                         $<span x-text="selectedPlan.price"></span>
                         <template x-if="selectedPlan.price > 0">
                             <span class="text-2xl text-slate-600"> / month</span>
@@ -84,7 +68,7 @@
 
                     <!-- CTA Button -->
                     <div class="mt-8">
-                        <a href="{{ route('auth.register') }}" class="inline-flex items-center justify-center px-10 py-4 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                        <a href="{{ route('auth.register') }}" class="inline-flex items-center justify-center px-10 py-4 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                             Start Free
                         </a>
                         <p class="text-sm text-slate-500 mt-3">No contracts • Cancel anytime • No setup fees</p>
@@ -95,16 +79,16 @@
     </section>
 
     <!-- Cloud Pricing Cards -->
-    <section class="py-16 bg-[#f6f1e8]">
+    <section class="py-16 bg-paper">
         <div class="mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12">
                 <h2 class="text-3xl font-bold text-slate-950 mb-4">Cloud Pricing</h2>
                 <p class="text-lg text-slate-600">All plans include cloud hosting, automatic updates, and core features</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
                 <!-- Free Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Free</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">${{ number_format(config('skybase_billing.packages.free.monthly_price_minor') / 100, 0) }}</span>
@@ -137,13 +121,13 @@
                             <span>Basic support</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-slate-950 rounded-2xl hover:bg-slate-800 transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-slate-950 rounded-xl hover:bg-slate-800 transition-colors">
                         Start Free
                     </a>
                 </div>
 
                 <!-- Starter Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Starter</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">${{ number_format(config('skybase_billing.packages.starter.monthly_price_minor') / 100, 0) }}</span>
@@ -177,15 +161,15 @@
                             <span>Advanced monitoring</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Start Free
                     </a>
                 </div>
 
                 <!-- Growth Plan (Most Popular) -->
-                <div class="bg-white border-2 border-[#f5c542] rounded-2xl p-8 shadow-lg hover:shadow-xl transition scale-105 relative">
+                <div class="bg-white border-2 border-brand rounded-xl p-8 hover:shadow-xl transition scale-105 relative">
                     <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                        <span class="inline-block px-4 py-1 bg-[#0d2f35] text-white rounded-full text-sm font-semibold">Most Popular</span>
+                        <span class="inline-block px-4 py-1 bg-brand text-white rounded-full text-sm font-semibold">Most Popular</span>
                     </div>
                     <h3 class="text-2xl font-bold text-slate-950 mb-2 mt-2">Growth</h3>
                     <div class="mb-6">
@@ -220,13 +204,13 @@
                             <span>Custom integrations</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Start Free
                     </a>
                 </div>
 
                 <!-- Scale Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Scale</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">${{ number_format(config('skybase_billing.packages.scale.monthly_price_minor') / 100, 0) }}</span>
@@ -260,13 +244,13 @@
                             <span>Advanced reporting</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Start Free
                     </a>
                 </div>
 
                 <!-- Business Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Business</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">${{ number_format(config('skybase_billing.packages.business.monthly_price_minor') / 100, 0) }}</span>
@@ -300,13 +284,13 @@
                             <span>Custom training</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Start Free
                     </a>
                 </div>
 
                 <!-- Carrier Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Carrier</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">${{ number_format(config('skybase_billing.packages.carrier.monthly_price_minor') / 100, 0) }}</span>
@@ -340,7 +324,7 @@
                             <span>SLA guarantee</span>
                         </li>
                     </ul>
-                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Start Free
                     </a>
                 </div>
@@ -349,7 +333,7 @@
             <!-- Enterprise CTA -->
             <div class="mt-12 text-center">
                 <p class="text-lg text-slate-600 mb-4">Need more than 2,400 subscribers?</p>
-                <a href="mailto:sales@skybase.app" class="inline-flex items-center justify-center px-8 py-3 text-lg font-semibold text-teal-700 bg-[#fbf7ed] rounded-2xl hover:bg-emerald-50 transition-colors">
+                <a href="mailto:sales@skybase.app" class="inline-flex items-center justify-center px-8 py-3 text-lg font-semibold text-accent bg-[#f6f8fb] rounded-xl hover:bg-emerald-50 transition-colors">
                     Contact Sales for Enterprise Pricing
                 </a>
             </div>
@@ -366,9 +350,9 @@
 
             <div class="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
                 <!-- Cloud -->
-                <div class="bg-gradient-to-br from-[#fbf7ed] to-white border border-emerald-200 rounded-2xl p-8">
+                <div class="bg-paper border border-emerald-200 rounded-xl p-8">
                     <div class="flex items-center gap-4 mb-6">
-                        <div class="w-16 h-16 bg-[#0d2f35] rounded-2xl flex items-center justify-center">
+                        <div class="w-16 h-16 bg-brand rounded-xl flex items-center justify-center">
                             <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
                             </svg>
@@ -380,31 +364,31 @@
                     </p>
                     <ul class="space-y-3">
                         <li class="flex items-start gap-3 text-slate-700">
-                            <svg class="w-6 h-6 text-teal-700 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-6 h-6 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                             </svg>
                             <span>No server management</span>
                         </li>
                         <li class="flex items-start gap-3 text-slate-700">
-                            <svg class="w-6 h-6 text-teal-700 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-6 h-6 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                             </svg>
                             <span>Automatic updates</span>
                         </li>
                         <li class="flex items-start gap-3 text-slate-700">
-                            <svg class="w-6 h-6 text-teal-700 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-6 h-6 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                             </svg>
                             <span>Secure hosting</span>
                         </li>
                         <li class="flex items-start gap-3 text-slate-700">
-                            <svg class="w-6 h-6 text-teal-700 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-6 h-6 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                             </svg>
                             <span>Fast deployment</span>
                         </li>
                         <li class="flex items-start gap-3 text-slate-700">
-                            <svg class="w-6 h-6 text-teal-700 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-6 h-6 text-accent flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                             </svg>
                             <span>Best for growing ISPs</span>
@@ -413,9 +397,9 @@
                 </div>
 
                 <!-- On-Premise -->
-                <div class="bg-gradient-to-br from-[#fbf7ed] to-white border border-slate-950/10 rounded-2xl p-8">
+                <div class="bg-paper border border-slate-950/10 rounded-xl p-8">
                     <div class="flex items-center gap-4 mb-6">
-                        <div class="w-16 h-16 bg-[#172a2c] rounded-2xl flex items-center justify-center">
+                        <div class="w-16 h-16 bg-brand rounded-xl flex items-center justify-center">
                             <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path>
                             </svg>
@@ -463,16 +447,16 @@
     </section>
 
     <!-- On-Premise Pricing Cards -->
-    <section class="py-16 bg-[#f6f1e8]">
+    <section class="py-16 bg-paper">
         <div class="mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12">
                 <h2 class="text-3xl font-bold text-slate-950 mb-4">On-Premise Pricing</h2>
                 <p class="text-lg text-slate-600">Deploy SkyBase on your own infrastructure</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
                 <!-- Basic Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Basic</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">$105</span>
@@ -506,15 +490,15 @@
                             <span>Full platform features</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Basic')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#172a2c] rounded-2xl hover:bg-slate-800 transition-colors">
+                    <button type="button" @click="open('Basic')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-slate-800 transition-colors">
                         Demo Request
                     </button>
                 </div>
 
                 <!-- Standard Plan (Most Popular) -->
-                <div class="bg-white border-2 border-[#f5c542] rounded-2xl p-8 shadow-lg hover:shadow-xl transition scale-105 relative">
+                <div class="bg-white border-2 border-brand rounded-xl p-8 hover:shadow-xl transition scale-105 relative">
                     <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                        <span class="inline-block px-4 py-1 bg-[#0d2f35] text-white rounded-full text-sm font-semibold">Most Popular</span>
+                        <span class="inline-block px-4 py-1 bg-brand text-white rounded-full text-sm font-semibold">Most Popular</span>
                     </div>
                     <h3 class="text-2xl font-bold text-slate-950 mb-2 mt-2">Standard</h3>
                     <div class="mb-6">
@@ -549,13 +533,13 @@
                             <span>Deployment assistance</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Standard')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <button type="button" @click="open('Standard')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Demo Request
                     </button>
                 </div>
 
                 <!-- Advanced Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Advanced</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">$360</span>
@@ -589,13 +573,13 @@
                             <span>Custom configuration</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Advanced')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#172a2c] rounded-2xl hover:bg-slate-800 transition-colors">
+                    <button type="button" @click="open('Advanced')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-slate-800 transition-colors">
                         Demo Request
                     </button>
                 </div>
 
                 <!-- Professional Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Professional</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">$600</span>
@@ -629,13 +613,13 @@
                             <span>On-site training</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Professional')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#172a2c] rounded-2xl hover:bg-slate-800 transition-colors">
+                    <button type="button" @click="open('Professional')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-slate-800 transition-colors">
                         Demo Request
                     </button>
                 </div>
 
                 <!-- Premium Plan -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-white border border-slate-950/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-slate-950 mb-2">Premium</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-slate-950">$1,080</span>
@@ -669,13 +653,13 @@
                             <span>SLA guarantee</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Premium')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#172a2c] rounded-2xl hover:bg-slate-800 transition-colors">
+                    <button type="button" @click="open('Premium')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-slate-800 transition-colors">
                         Demo Request
                     </button>
                 </div>
 
                 <!-- Enterprise Plan -->
-                <div class="bg-gradient-to-br from-[#172a2c] to-[#0d2f35] border border-white/10 rounded-2xl p-8 shadow-sm hover:shadow-lg transition">
+                <div class="bg-brand border border-white/10 rounded-xl p-8 ">
                     <h3 class="text-2xl font-bold text-white mb-2">Enterprise</h3>
                     <div class="mb-6">
                         <span class="text-4xl font-bold text-white">Custom</span>
@@ -684,31 +668,31 @@
                     <p class="text-sm text-slate-400 mb-4">Unlimited scalability</p>
                     <ul class="space-y-3 mb-8">
                         <li class="flex items-start gap-2 text-teal-50/80">
-                            <svg class="w-5 h-5 text-[#f5c542] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-5 h-5 text-blue-200 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
                             <span>Unlimited users</span>
                         </li>
                         <li class="flex items-start gap-2 text-teal-50/80">
-                            <svg class="w-5 h-5 text-[#f5c542] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-5 h-5 text-blue-200 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
                             <span>Everything in Premium</span>
                         </li>
                         <li class="flex items-start gap-2 text-teal-50/80">
-                            <svg class="w-5 h-5 text-[#f5c542] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-5 h-5 text-blue-200 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
                             <span>Custom development</span>
                         </li>
                         <li class="flex items-start gap-2 text-teal-50/80">
-                            <svg class="w-5 h-5 text-[#f5c542] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <svg class="w-5 h-5 text-blue-200 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
                             <span>Dedicated infrastructure</span>
                         </li>
                     </ul>
-                    <button type="button" @click="open('Enterprise')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-[#0d2f35] rounded-2xl hover:bg-[#123f3d] transition-colors">
+                    <button type="button" @click="open('Enterprise')" class="block w-full text-center px-6 py-3 text-lg font-semibold text-white bg-brand rounded-xl hover:bg-[#244d79] transition-colors">
                         Demo Request
                     </button>
                 </div>
@@ -718,7 +702,7 @@
 
     @if (session('demo_request_success'))
         <section class="bg-emerald-50">
-            <div class="mx-auto max-w-7xl px-4 py-4 text-sm font-medium text-emerald-800 sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-6xl px-4 py-4 text-sm font-medium text-emerald-800 sm:px-6 lg:px-8">
                 {{ session('demo_request_success') }}
             </div>
         </section>
@@ -738,7 +722,7 @@
                         <thead>
                             <tr class="border-b-2 border-slate-950/10">
                                 <th class="text-left py-4 px-6 text-slate-950 font-semibold">Feature</th>
-                                <th class="text-center py-4 px-6 text-teal-700 font-semibold">Cloud</th>
+                                <th class="text-center py-4 px-6 text-accent font-semibold">Cloud</th>
                                 <th class="text-center py-4 px-6 text-slate-700 font-semibold">On-Premise</th>
                             </tr>
                         </thead>
@@ -748,7 +732,7 @@
                                 <td class="text-center py-4 px-6 text-slate-600">SkyBase</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Your Infrastructure</td>
                             </tr>
-                            <tr class="border-b border-slate-950/10 bg-[#f6f1e8]">
+                            <tr class="border-b border-slate-950/10 bg-paper">
                                 <td class="py-4 px-6 text-slate-950 font-medium">Updates</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Automatic</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Manual</td>
@@ -758,7 +742,7 @@
                                 <td class="text-center py-4 px-6 text-slate-600">SkyBase</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Customer</td>
                             </tr>
-                            <tr class="border-b border-slate-950/10 bg-[#f6f1e8]">
+                            <tr class="border-b border-slate-950/10 bg-paper">
                                 <td class="py-4 px-6 text-slate-950 font-medium">Setup Time</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Minutes</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Depends on server</td>
@@ -768,7 +752,7 @@
                                 <td class="text-center py-4 px-6 text-slate-600">Limited</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Full control</td>
                             </tr>
-                            <tr class="bg-[#f6f1e8]">
+                            <tr class="bg-paper">
                                 <td class="py-4 px-6 text-slate-950 font-medium">Best For</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Fast deployment</td>
                                 <td class="text-center py-4 px-6 text-slate-600">Infrastructure control</td>
@@ -781,7 +765,7 @@
     </section>
 
     <!-- FAQ Section -->
-    <section class="py-16 bg-[#f6f1e8]" x-data="{ openFaq: null }">
+    <section class="py-16 bg-paper" x-data="{ openFaq: null }">
         <div class="mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-12">
                 <h2 class="text-3xl font-bold text-slate-950 mb-4">Frequently Asked Questions</h2>
@@ -790,10 +774,10 @@
 
             <div class="max-w-3xl mx-auto space-y-4">
                 <!-- FAQ 1 -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl overflow-hidden">
+                <div class="bg-white border border-slate-950/10 rounded-xl overflow-hidden">
                     <button
                         @click="openFaq = openFaq === 1 ? null : 1"
-                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-[#f6f1e8] transition-colors"
+                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-paper transition-colors"
                     >
                         <span class="font-semibold text-slate-950">Can I upgrade my plan later?</span>
                         <svg class="w-5 h-5 text-slate-500 transition-transform" :class="{ 'rotate-180': openFaq === 1 }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -806,10 +790,10 @@
                 </div>
 
                 <!-- FAQ 2 -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl overflow-hidden">
+                <div class="bg-white border border-slate-950/10 rounded-xl overflow-hidden">
                     <button
                         @click="openFaq = openFaq === 2 ? null : 2"
-                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-[#f6f1e8] transition-colors"
+                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-paper transition-colors"
                     >
                         <span class="font-semibold text-slate-950">Is there a setup fee?</span>
                         <svg class="w-5 h-5 text-slate-500 transition-transform" :class="{ 'rotate-180': openFaq === 2 }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -822,10 +806,10 @@
                 </div>
 
                 <!-- FAQ 3 -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl overflow-hidden">
+                <div class="bg-white border border-slate-950/10 rounded-xl overflow-hidden">
                     <button
                         @click="openFaq = openFaq === 3 ? null : 3"
-                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-[#f6f1e8] transition-colors"
+                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-paper transition-colors"
                     >
                         <span class="font-semibold text-slate-950">Do you support MikroTik?</span>
                         <svg class="w-5 h-5 text-slate-500 transition-transform" :class="{ 'rotate-180': openFaq === 3 }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -838,10 +822,10 @@
                 </div>
 
                 <!-- FAQ 4 -->
-                <div class="bg-white border border-slate-950/10 rounded-2xl overflow-hidden">
+                <div class="bg-white border border-slate-950/10 rounded-xl overflow-hidden">
                     <button
                         @click="openFaq = openFaq === 4 ? null : 4"
-                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-[#f6f1e8] transition-colors"
+                        class="w-full px-6 py-4 text-left flex items-center justify-between hover:bg-paper transition-colors"
                     >
                         <span class="font-semibold text-slate-950">Can I migrate from On-Premise to Cloud?</span>
                         <svg class="w-5 h-5 text-slate-500 transition-transform" :class="{ 'rotate-180': openFaq === 4 }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -857,7 +841,7 @@
     </section>
 
     <!-- Final CTA Section -->
-    <section class="py-20 bg-[#0d2f35]">
+    <section class="py-20 bg-brand">
         <div class="mx-auto px-4 sm:px-6 lg:px-8">
             <div class="max-w-3xl mx-auto text-center">
                 <h2 class="text-3xl font-bold text-white mb-4">Start Managing Your ISP with SkyBase</h2>
@@ -866,10 +850,10 @@
                 </p>
 
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                    <a href="{{ route('auth.register') }}" class="inline-flex items-center justify-center px-10 py-4 text-base font-semibold text-slate-950 bg-white rounded-2xl hover:bg-[#f6f1e8] transition-colors">
+                    <a href="{{ route('auth.register') }}" class="inline-flex items-center justify-center px-10 py-4 text-base font-semibold text-slate-950 bg-white rounded-xl hover:bg-paper transition-colors">
                         Start Free
                     </a>
-                    <a href="mailto:sales@skybase.app" class="inline-flex items-center justify-center px-10 py-4 text-base font-semibold text-white border-2 border-white rounded-2xl hover:bg-white hover:text-teal-700 transition-colors">
+                    <a href="mailto:sales@skybase.app" class="inline-flex items-center justify-center px-10 py-4 text-base font-semibold text-white border-2 border-white rounded-xl hover:bg-white hover:text-accent transition-colors">
                         Contact Sales
                     </a>
                 </div>
@@ -885,14 +869,14 @@
         style="display: none;"
     >
         <div x-show="show" x-transition.opacity class="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" @click="close()"></div>
-        <div x-show="show" x-transition class="relative z-10 w-full max-w-3xl overflow-hidden rounded-[2rem] bg-white shadow-2xl">
+        <div x-show="show" x-transition class="relative z-10 w-full max-w-3xl overflow-hidden rounded-xl bg-white">
             <div class="flex items-start justify-between border-b border-slate-950/10 px-6 py-5 sm:px-8">
                 <div>
-                    <p class="text-sm font-semibold uppercase tracking-[0.24em] text-teal-700">On-Premise Demo</p>
+                    <p class="text-sm font-semibold uppercase tracking-wider text-accent">On-Premise Demo</p>
                     <h3 class="mt-2 text-2xl font-bold text-slate-950">Tell us about your business</h3>
                     <p class="mt-2 text-sm leading-6 text-slate-600">We use this to tailor the demo around your current operations and growth plans.</p>
                 </div>
-                <button type="button" @click="close()" class="rounded-full p-2 text-slate-400 transition hover:bg-[#f6f1e8] hover:text-slate-700">
+                <button type="button" @click="close()" class="rounded-full p-2 text-slate-400 transition hover:bg-paper hover:text-slate-700">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18" />
                     </svg>
@@ -1012,8 +996,8 @@
                 <div class="mt-6 flex flex-col gap-3 border-t border-slate-950/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm leading-6 text-slate-500">Your submission is saved in our database and sent to our Telegram sales channel.</p>
                     <div class="flex gap-3">
-                        <button type="button" @click="close()" class="inline-flex items-center justify-center rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-[#f6f1e8]">Cancel</button>
-                        <button type="submit" class="inline-flex items-center justify-center rounded-full bg-[#0d2f35] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#123f3d]">Request Demo</button>
+                        <button type="button" @click="close()" class="inline-flex items-center justify-center rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-paper">Cancel</button>
+                        <button type="submit" class="inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#244d79]">Request Demo</button>
                     </div>
                 </div>
             </form>

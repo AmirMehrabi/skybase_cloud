@@ -19,7 +19,7 @@ $colors = [
 $colorClass = $colors[$color] ?? $colors['blue'];
 @endphp
 
-<div class="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
+<div class="workspace-card bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-md transition-shadow duration-200">
     <div class="flex items-center justify-between">
         <div class="flex-1">
             <p class="text-sm font-medium text-gray-500">{{ $title }}</p>

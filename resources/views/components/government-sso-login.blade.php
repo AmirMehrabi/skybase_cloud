@@ -19,12 +19,12 @@
         <form method="POST" action="{{ route('government-sso.start', $guard) }}">
             @csrf
             <input type="hidden" name="sso_tenant" value="{{ $tenant->slug }}">
-            <button type="submit" class="w-full rounded-lg border border-teal-700 px-4 py-3 font-semibold text-teal-800 hover:bg-teal-50">
+            <button type="submit" class="w-full rounded-lg border border-brand px-4 py-3 font-semibold text-brand hover:bg-blue-50">
                 {{ $settings['label'] }}
             </button>
         </form>
         @if ($sso::enabled($tenant, $settings, $otherGuard))
-            <a class="mt-3 block text-sm font-medium text-teal-800 underline" href="{{ route($otherGuard === 'customer' ? 'customer.login' : 'auth.login', ['sso_tenant' => $tenant->slug]) }}">
+            <a class="mt-3 block text-sm font-medium text-brand underline" href="{{ route($otherGuard === 'customer' ? 'customer.login' : 'auth.login', ['sso_tenant' => $tenant->slug]) }}">
                 {{ $otherGuard === 'customer' ? 'Customer portal sign-in' : 'Staff sign-in' }}
             </a>
         @endif
@@ -34,10 +34,10 @@
 
     @if (config('app.cloud.enabled') && ! $enabled)
         <details class="mt-2">
-            <summary class="cursor-pointer text-sm font-medium text-teal-800">Find government sign-in for your tenant</summary>
+            <summary class="cursor-pointer text-sm font-medium text-brand">Find government sign-in for your tenant</summary>
             <form method="GET" action="{{ route($loginRoute) }}" class="mt-3">
                 <x-input.text name="sso_tenant" label="Tenant code" :value="$slug" :required="true" />
-                <button type="submit" class="rounded-lg border border-teal-700 px-4 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50">Continue</button>
+                <button type="submit" class="rounded-lg border border-brand px-4 py-2 text-sm font-semibold text-brand hover:bg-blue-50">Continue</button>
             </form>
         </details>
     @endif

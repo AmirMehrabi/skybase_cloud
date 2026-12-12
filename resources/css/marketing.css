@@ -1,4 +1,5 @@
 @import 'tailwindcss' source(none);
+@import './brand.css';
 
 @source '../views/layouts/layout.blade.php';
 @source '../views/home.blade.php';
@@ -7,7 +8,8 @@
 @source '../views/contact.blade.php';
 @source '../views/changelog.blade.php';
 @source '../views/components/release-notes.blade.php';
-@source '../views/components/marketing-footer.blade.php';
+@source '../views/components/marketing-*.blade.php';
+@source '../views/api-docs.blade.php';
 @source '../views/components/guide-screenshot.blade.php';
 @source '../views/components/guide-next.blade.php';
 @source '../views/components/guide-navigation.blade.php';
@@ -24,15 +26,12 @@
     src: url('./fonts/manrope-latin.woff2') format('woff2');
 }
 
-@font-face {
-    font-family: 'Space Grotesk';
-    font-style: normal;
-    font-weight: 500 700;
-    font-display: swap;
-    src: url('./fonts/space-grotesk-latin.woff2') format('woff2');
-}
-
 @theme {
+    --color-paper: #fff;
+    --color-ink: #142033;
+    --color-rule: #dce3eb;
+    --color-muted: #526174;
+    --color-accent: var(--color-brand);
     --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -44,13 +43,99 @@ body {
     font-family: var(--font-sans);
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+h1, h2, h3 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    text-wrap: balance;
+    letter-spacing: -0.035em;
+}
+
+h1, .page-title {
+    font-size: clamp(2.6rem, 5vw, 4.5rem);
+    line-height: 1.05;
+}
+
+.home-title {
+    max-width: 12ch;
+    font-size: clamp(3rem, 6.8vw, 5.25rem);
+    line-height: 1;
+}
+
+.action-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .8rem 1.3rem;
+    border-radius: 999px;
+    background: var(--color-brand);
+    color: white;
+    font-weight: 700;
+}
+
+.action-primary:hover {
+    background: var(--color-brand-hover);
+}
+
+.secondary-link {
+    color: var(--color-accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .25em;
+}
+
+.subscriber-art {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: clamp(20rem, 34vw, 26rem);
+    padding: 2rem;
+    border-radius: 1.75rem;
+    background: #deebf8;
+}
+
+.subscriber-art::before, .subscriber-art::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 75%;
+    aspect-ratio: 1;
+    border: 2rem solid #b4d1ee;
+    border-radius: 50%;
+}
+
+.subscriber-art::before { top: -55%; right: -15%; }
+.subscriber-art::after { bottom: -55%; left: -20%; }
+
+.subscriber-pass {
+    width: min(100%, 19rem);
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    background: white;
+    transform: rotate(-3deg);
+    box-shadow: .55rem .65rem 0 #93afce;
+}
+
+.pass-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.8rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: #17365d;
+    background: #ddeafb;
+    font-size: .9rem;
+}
+
+.task-gallery > article { background: #f6f8fb; }
+.task-gallery > article:nth-child(3n + 1) { background: #edf4fb; }
+.task-gallery > article:nth-child(3n + 2) { background: #eff3f8; }
+
+:where(a, button, summary, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-brand-focus);
+    outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

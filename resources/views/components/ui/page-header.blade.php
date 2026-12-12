@@ -1,5 +1,5 @@
 @props(['title', 'description' => null, 'icon' => null, 'eyebrow' => null])
-<div {{ $attributes->class(['mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between']) }}>
+<div {{ $attributes->class(['workspace-heading mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between']) }}>
     <div class="flex items-start gap-4">
         @if($icon)<span class="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-teal-900/10 bg-teal-50 text-teal-900"><x-ui.icon :name="$icon" class="size-6" /></span>@endif
         <div>
